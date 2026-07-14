@@ -1,0 +1,4 @@
+[03-Apr-2025 05:54:03 UTC] PHP Fatal error:  Trait "App\Http\Controllers\Auth\Illuminate\Support\Facades\Auth" not found in /home3/midbrkhy/renukahydraulics.midbrains.in/app/Http/Controllers/Auth/AuthController.php on line 14
+[03-Apr-2025 05:55:56 UTC] PHP Fatal error:  Trait "App\Http\Controllers\Auth\Illuminate\Support\Facades\Auth" not found in /home3/midbrkhy/renukahydraulics.midbrains.in/app/Http/Controllers/Auth/AuthController.php on line 14
+[03-Apr-2025 06:01:34 UTC] PHP Fatal error:  Cannot use Illuminate\Support\Facades\Auth as Auth because the name is already in use in /home3/midbrkhy/renukahydraulics.midbrains.in/app/Http/Controllers/Auth/AuthController.php on line 16
+[03-Apr-2025 06:02:04 UTC] PHP Fatal error:  Cannot use Illuminate\Support\Facades\DB as DB because the name is already in use in /home3/midbrkhy/renukahydraulics.midbrains.in/app/Http/Controllers/Auth/AuthController.php on line 15

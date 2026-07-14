@@ -1,0 +1,467 @@
+// add new admin
+
+(in terminal)
+1. php artisan tinker
+
+2. 
+use App\Models\User;
+
+$user = new User();
+$user->name = 'Admin2';
+$user->email = 'developer.midbrains@gmail.com';
+$user->password = bcrypt('123456789');
+$user->mobile = '1231231231';
+$user->address1 = 'xyz';
+$user->address2 = 'xyz';
+$user->status = '1';
+$user->save();
+
+//
+@extends('admin.admin-common')
+@section('content')
+
+<!-- Content Wrapper. Contains page content -->
+<div class="content-wrapper">
+    <section class="content-header">
+        <div class="container-fluid my-2">
+            <div class="row mb-2">
+                <div class="col-sm-6 d-flex align-items-center">
+
+                    <img src="{{ url('assets/imgs/r-logo.png') }}" style="width: 5%; margin-rigth" alt="AdminLTE Logo"
+                        class="brand-image" style="opacity: 1">
+                    <h1 class="">RENUKA HYDRAULICS</h1>
+                </div>
+                <div class="col-sm-6 text-right">
+                    <a href="dashboard" class="btn btn-danger">Go to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Add New Part Form -->
+    <section class="content">
+        <div class="container-fluid">
+            <div class="card">
+                <div class="card-body">
+                    <h5 style="font-family: 'poppins'; color: red">Add New Part</h5>
+                    <form action="{{ route('parts.store') }}" method="POST" enctype="multipart/form-data">
+                        @csrf
+                        <div class="row">
+                            <!-- Part Name -->
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="name">Part Name</label>
+                                    <input type="text" name="name" class="form-control" placeholder="Part Name" required>
+                                </div>
+                            </div>
+                            <!-- Part Number -->
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="number">Part Number</label>
+                                    <input type="text" name="number" class="form-control" placeholder="Part Number" required>
+                                </div>
+                            </div>
+                        
+                            <!-- Size -->
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="size">Brands</label>
+                                    <input type="text" name="size" class="form-control" placeholder="Brands">
+                                </div>
+                            </div>
+                            <!-- List Price -->
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="list_price">List Price</label>
+                                    <input type="text" name="list_price" class="form-control" placeholder="List Price">
+                                </div>
+                            </div>
+                       
+                            <!-- Net Price -->
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="net_price">Net Price</label>
+                                    <input type="text" name="net_price" class="form-control" placeholder="Net Price">
+                                </div>
+                            </div>
+                            <!-- Net Weight -->
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="net_weight">Net Weight</label>
+                                    <input type="text" name="net_weight" class="form-control" placeholder="Net Weight">
+                                </div>
+                            </div>
+                       
+                            <!-- Availability -->
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="availability">Availability</label>
+                                    <input type="text" name="availability" class="form-control" placeholder="Availability">
+                                </div>
+                            </div>
+                            <!-- Supplied -->
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="supplied">Supplied</label>
+                                    <input type="text" name="supplied" class="form-control" placeholder="Supplied">
+                                </div>
+                            </div>
+                        
+                            <!-- HS Code -->
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="hs_code">HS Code</label>
+                                    <input type="text" name="hs_code" class="form-control" placeholder="HS Code">
+                                </div>
+                            </div>
+                            <!-- Measurements -->
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="measurments">Measurements (comma seperated)</label>
+                                    <input type="text" name="measurments" class="form-control" placeholder="measurement1, measurment2, measurment3, ...">
+                                </div>
+                            </div>
+                       
+                            <!-- Remarks -->
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="remarks">Remarks</label>
+                                    <input type="text" name="remarks" class="form-control" placeholder="Remarks">
+                                </div>
+                            </div>
+
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label for="images">Part Images</label>
+                                    <input type="file" name="images[]" class="form-control" id="images" accept="image/*" multiple>
+                                </div>
+                                <!-- Preview Section -->
+                                <div id="image-preview" class="d-flex flex-wrap"></div>
+                            </div>
+                            
+                        </div>
+                        
+                            <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label>Models</label>
+                                    <input type="text" id="modelSearch" class="form-control" placeholder="Search Models">
+                                    <ul id="modelsList" class="list-group mt-2" style="max-height: 200px; overflow-y: auto;">
+                                        @foreach ($models as $model)
+                                            <li class="list-group-item" style="position: relative; display: flex;">
+                                                <input type="checkbox" style="height:calc(1.05rem + 2px); width: 10%; position: relative" name="model_id[]" value="{{ $model->id }}" id="model-{{ $model->id }}" class="form-check-input me-2">
+                                                <label for="model-{{ $model->id }}" style="margin-bottom: 0px;">{{ $model->name }}</label>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            </div>
+                        
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label>Groups</label>
+                                    <input type="text" id="groupSearch" class="form-control" placeholder="Search Groups">
+                                    <ul id="groupsList" class="list-group mt-2" style="max-height: 200px; overflow-y: auto;">
+                                        @foreach ($groups as $group)
+                                            <li class="list-group-item" style="position: relative; display: flex;">
+                                                <input type="checkbox" style="height:calc(1.05rem + 2px); width: 10%; position: relative" name="group_id[]" value="{{ $group->id }}" id="group-{{ $group->id }}" class="form-check-input me-2">
+                                                <label for="group-{{ $group->id }}" style="margin-bottom: 0px;">{{ $group->name }}</label>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    
+
+                    
+                        <!-- Submit Button -->
+                        <div class="pb-5 pt-3">
+                            <button type="submit" class="btn btn-primary">Add Part</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- List of Parts -->
+    <section class="content">
+        <div class="container-fluid">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-tools">
+                        <div class="input-group input-group" style="width: 250px;">
+                            <input type="text" name="table_search" class="form-control float-right" placeholder="Search">
+                            <div class="input-group-append">
+                                <button type="submit" class="btn btn-default">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body table-responsive p-0">
+                    <table class="table table-hover text-nowrap">
+                        <thead>
+                            <tr>
+                                <th width="60">ID</th>
+                                <th>Part Name</th>
+                                <th>Part Number</th>
+                                <th>Brands</th>  
+                                {{-- size interchanged with brands --}}
+                                <th>HS Code</th>
+                                <th>Measurements</th>
+                                <th>Model Number</th>
+                                <th>Group Names</th>
+                                <th>Images</th>
+                                <th width="100">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($parts as $index => $part)
+                                <tr>
+                                    <td>{{ $index + 1 }}</td>
+                                    <td>{{ $part->name }}</td>
+                                    <td class="measurment-show">
+                                        <ul>
+                                        @foreach (explode(',', $part->number) as $number)
+                                            <li>{{ trim($number) }}</li>
+                                        @endforeach
+                                    </ul>
+                                </td>
+                                    <td class="measurment-show"><ul>
+                                        @foreach (explode(',', $part->size) as $size)
+                                            <li>{{ trim($size) }}</li>
+                                        @endforeach
+                                    </ul></td>
+                                    <td>{{ $part->hs_code }}</td>
+                                    <td class="measurment-show">
+                                        <ul>
+                                            @foreach (explode(',', $part->measurments) as $measurment)
+                                                <li>{{ trim($measurment) }}</li>
+                                            @endforeach
+                                        </ul>
+                                    </td>
+
+                                    <td class="model-group-show">
+                                        <ul>
+                                        @foreach ($part->model_names as $modelName)
+                                            <li>{{ $modelName }}</li>
+                                        @endforeach
+                                    </ul>
+                                    </td>
+                                    <td class="model-group-show">
+                                        <ul>
+                                        @foreach ($part->group_names as $groupName)
+                                            <li>{{ $groupName }}</li>
+                                        @endforeach
+                                    </ul>
+                                    </td>
+
+                                    <td class="measurment-show">
+                                        <ul>
+                                        @foreach ($part->images as $image)
+                                        <li>
+                                            <img src="{{ url($image->image_path) }}" alt="Part Image" style="width: 50px; height: 50px; object-fit: cover;">
+                                        </li>
+                                        @endforeach
+                                    </ul>
+                                    </td>
+                                    
+                                    <td>
+                                        <a href="javascript:void(0);" onclick="openEditModal({{ $part->id }})" class="text-blue-500">
+                                            <svg class="w-4 h-4 mr-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                                <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"></path>
+                                            </svg>
+                                        </a>
+                    
+                                        <form action="{{ route('parts.destroy', $part->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this part?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" style="background: none; border: none; padding: 0; cursor: pointer;">
+                                                <svg class="text-danger w-4 h-4 mr-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                                    <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                                                </svg>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                    
+                </div>
+
+                <div class="card-footer clearfix">
+                    <ul class="pagination pagination m-0 float-right">
+                        <li class="page-item"><a class="page-link" href="#">«</a></li>
+                        <li class="page-item"><a class="page-link" href="#">1</a></li>
+                        <li class="page-item"><a class="page-link" href="#">2</a></li>
+                        <li class="page-item"><a class="page-link" href="#">3</a></li>
+                        <li class="page-item"><a class="page-link" href="#">»</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Modal Structure -->
+    <div id="editModal" class="fixed inset-0 z-50 hidden bg-gray-500 bg-opacity-50 flex justify-center items-center">
+        <div class="bg-white p-6 rounded-lg w-1/3 shadow-lg">
+            <h3 class="text-xl font-semibold mb-4">Edit Part</h3>
+    
+            <!-- Edit Form -->
+            <form action="" method="POST" id="editForm">
+                @csrf
+                @method('PUT')
+    
+                <!-- Hidden ID Field -->
+                <input type="hidden" id="editPartId" name="id">
+    
+                <div class="row">
+                    <!-- Part Number -->
+                    <div class="col-md-6 mb-1">
+                        <label for="editPartNumber" class="block">Part Number</label>
+                        <input type="text" id="editPartNumber" name="number" class="mt-1 p-2 border rounded w-full" required>
+                    </div>
+    
+                    <!-- Part Name -->
+                    <div class="col-md-6 mb-1">
+                        <label for="editPartName" class="block">Part Name</label>
+                        <input type="text" id="editPartName" name="name" class="mt-1 p-2 border rounded w-full" required>
+                    </div>
+    
+                    <!-- Part Size -->
+                    <div class="col-md-6 mb-1">
+                        <label for="editPartSize" class="block">Part Brands</label>
+                        <input type="text" id="editPartSize" name="size" class="mt-1 p-2 border rounded w-full" required>
+                    </div>
+    
+                    <!-- List Price -->
+                    <div class="col-md-6 mb-1">
+                        <label for="editPartListPrice" class="block">List Price</label>
+                        <input type="text" id="editPartListPrice" name="list_price" class="mt-1 p-2 border rounded w-full" required>
+                    </div>
+    
+                    <!-- Net Price -->
+                    <div class="col-md-6 mb-1">
+                        <label for="editPartNetPrice" class="block">Net Price</label>
+                        <input type="text" id="editPartNetPrice" name="net_price" class="mt-1 p-2 border rounded w-full" required>
+                    </div>
+    
+                    <!-- Net Weight -->
+                    <div class="col-md-6 mb-1">
+                        <label for="editPartNetWeight" class="block">Net Weight</label>
+                        <input type="text" id="editPartNetWeight" name="net_weight" class="mt-1 p-2 border rounded w-full" required>
+                    </div>
+    
+                    <!-- Availability -->
+                    <div class="col-md-6 mb-1">
+                        <label for="editPartAvailability" class="block">Availability</label>
+                        <input type="text" id="editPartAvailability" name="availability" class="mt-1 p-2 border rounded w-full" required>
+                    </div>
+    
+                    <!-- Supplied -->
+                    <div class="col-md-6 mb-1">
+                        <label for="editPartSupplied" class="block">Supplied?</label>
+                        <input type="text" id="editPartSupplied" name="supplied" class="mt-1 p-2 border rounded w-full" required>
+                    </div>
+    
+                    <!-- HS Code -->
+                    <div class="col-md-6 mb-1">
+                        <label for="editPartHSCode" class="block">HS Code</label>
+                        <input type="text" id="editPartHSCode" name="hs_code" class="mt-1 p-2 border rounded w-full" required>
+                    </div>
+    
+                    <!-- Measurements -->
+                    <div class="col-md-6 mb-1">
+                        <label for="editPartMeasurements" class="block">Measurements</label>
+                        <input type="text" id="editPartMeasurements" name="measurements" class="mt-1 p-2 border rounded w-full" required>
+                    </div>
+    
+                    <!-- Remarks -->
+                    <div class="col-md-6 mb-1">
+                        <label for="editPartRemarks" class="block">Remarks</label>
+                        <input type="text" id="editPartRemarks" name="remarks" class="mt-1 p-2 border rounded w-full" required>
+                    </div>
+                </div>
+    
+    
+                <!-- Buttons -->
+                <div class="flex justify-end">
+                    <button type="button" class="px-4 py-2 bg-gray-300 rounded mr-2 btn-danger" onclick="closeEditModal()">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-500 text-white rounded btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+
+    <script>
+    function openEditModal(partId) {
+        fetch(`/parts-list/${partId}/edit`)  
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('editPartId').value = data.id;
+                document.getElementById('editPartNumber').value = data.number;
+                document.getElementById('editPartName').value = data.name;
+                document.getElementById('editPartSize').value = data.size;
+                document.getElementById('editPartListPrice').value = data.list_price;
+                document.getElementById('editPartNetPrice').value = data.net_price;
+                document.getElementById('editPartNetWeight').value = data.net_weight;
+                document.getElementById('editPartAvailability').value = data.availability;
+                document.getElementById('editPartSupplied').value = data.supplied;
+                document.getElementById('editPartHSCode').value = data.hs_code;
+                document.getElementById('editPartMeasurements').value = data.measurements;  
+                document.getElementById('editPartRemarks').value = data.remarks;
+                
+               
+                const form = document.getElementById('editForm');
+                form.action = `/parts-list/${data.id}`;  
+    
+                document.getElementById('editModal').classList.add('show');
+            })
+            .catch(error => console.error('Error fetching part data:', error));
+    }
+    
+    function closeEditModal() {
+        document.getElementById('editModal').classList.remove('show');
+    }
+    
+    </script>
+
+<script>
+                           
+                            document.getElementById('modelSearch').addEventListener('input', function() {
+                                let filter = this.value.toLowerCase();
+                                let items = document.querySelectorAll('#modelsList .list-group-item');
+                                
+                                items.forEach(item => {
+                                    let text = item.textContent.toLowerCase();
+                                    if (text.includes(filter)) {
+                                        item.style.display = 'block';
+                                    } else {
+                                        item.style.display = 'none';
+                                    }
+                                });
+                            });
+                        
+                            
+                            document.getElementById('groupSearch').addEventListener('input', function() {
+                                let filter = this.value.toLowerCase();
+                                let items = document.querySelectorAll('#groupsList .list-group-item');
+                                
+                                items.forEach(item => {
+                                    let text = item.textContent.toLowerCase();
+                                    if (text.includes(filter)) {
+                                        item.style.display = 'block';
+                                    } else {
+                                        item.style.display = 'none';
+                                    }
+                                });
+                            });
+                        </script>
+
+@endsection

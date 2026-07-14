@@ -1,0 +1,64 @@
+base price - gst 
+base price + gst = cost price
+
+input - backspace -> start of word -> arrow keys
+
+remove quantity sales/purchase
+
+rate-> quantity backspace not working proper
+
+part/ledger selected ->ctrl enter ->edit
+
+save-> cash discount backspace not proper
+cash/credit -> backspace and dropdown
+
+bill format sent on wp
+
+border top header
+
+thermal print -> part lines remove
+
+a4 bill -> discount -> % sign
+
+packing - forwarding charges -> sales/purchase -> invoice(under cash discount)
+
+thermal print -> discount amount check
+
+thermal print -> bill amount -> space less
+
+parts availability -> right side menu -> opens in new tab
+
+sales/purchase list -> mobile number - name on heading - heading - all details
+
+catalog search -> search number stays in input field
+
+voucher-history -> ledger history 
+
+Report -> sales, purchase, ledger history, transport list, ledger list, bank list
+
+Voucher -> sales, purchase, transport ledger bank(adding)
+
+stock transfer -> selected parts new list -> editable
+
+stock transfer list -> edit
+
+part availability -> search -> arrow key up down 
+remove common part name on store 2 3
+
+Store 2 -> Renuka Hydraulics KAIJ
+Store 3 -> Warehouse (Godown)
+
+brand excel sheet double entry
+
+part add brand -> arrow key up down select
+brand -> editable
+
+sale/ purchase colors add
+all pages colors add
+
+part add -> opening balance option
+
+payment voucher -> voucher# and ledger name position change
+payment-voucher-> editable
+
+all list sr no

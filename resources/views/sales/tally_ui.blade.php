@@ -1,0 +1,4838 @@
+<!DOCTYPE html>
+<html>
+<style>
+    .dd-box {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: #fff;
+        border: 1px solid #ccc;
+        z-index: 5000;
+        display: none;
+        max-height: 180px;
+        overflow-y: auto;
+        font-size: 13px;
+        width: 100%;
+        margin: 0px 12px;
+        border-radius: 5px;
+    }
+
+    .dd-box-inner {
+        /* position: relative !important; */
+        top: 60%;
+        width: 93%;
+        margin: 0px 10px !important;
+    }
+
+    .dd-item {
+        padding: 6px 10px;
+        cursor: pointer;
+    }
+
+    .dd-item.active,
+    .dd-item:hover {
+        background: #133e83;
+        color: #fff;
+    }
+
+    /* ========== TALLY-STYLE GRID INPUTS ========== */
+
+    .table-input {
+        border: none !important;
+        background: transparent;
+        outline: none !important;
+        box-shadow: none !important;
+        border-radius: 0;
+    }
+
+    /* Remove border even on focus */
+    .table-input:focus {
+        outline: none !important;
+        box-shadow: none !important;
+        border: none !important;
+    }
+
+    /* 🔥 ACTIVE FIELD HIGHLIGHT (Tally style) */
+    .table-input.keynav:focus {
+        background: #e9f2ff;
+        /* very light blue */
+        border-left: 3px solid #133e83 !important;
+        /* Tally accent bar */
+    }
+
+    .table-input:focus {
+        background: #e9f2ff;
+        /* very light blue */
+        border-left: 3px solid #133e83 !important;
+        /* Tally accent bar */
+    }
+
+    .readonly-field {
+        background-color: #e9ecef !important;
+        /* light grey */
+        cursor: not-allowed;
+    }
+</style>
+
+<head>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>New Sale | Renuka Hydraulics</title>
+
+    <link rel="icon" href="{{ url('assets/imgs/r-logo.png') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <style>
+        /* ----------- GLOBAL ----------- */
+        body {
+            font-family: "Verdana", "Segoe UI", Arial, sans-serif;
+            /* background: #f5f5f5; */
+            background: #fff;
+            margin: 0;
+            padding: 0px 20px;
+        }
+
+        .header {
+            background: #0c2664;
+            color: white;
+            padding: 5px 0px;
+            margin: 20px 0px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .header strong {
+            margin-left: 20px;
+            margin-right: 20px;
+            font-family: Verdana, Geneva, Tahoma, sans-serif
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 260px 1fr 150px;
+            gap: 5px;
+        }
+
+        /* ----------- LEFT PANEL ----------- */
+        .left {
+            background: #d7ffd7;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #dcdcdc;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+        }
+
+        .field-row {
+            margin-bottom: 12px;
+        }
+
+        .field-row label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #444;
+        }
+
+        .field-row input {
+            width: 100%;
+            margin-top: 3px;
+            padding: 3px 8px;
+            font-size: 13px;
+            border: 1px solid #cfcfcf;
+            border-radius: 4px;
+        }
+
+        /* ledger search dropdown */
+        .search-box {
+            border: 1px solid #ccc;
+            background: white;
+            margin-top: 5px;
+            max-height: 160px;
+            overflow-y: auto;
+            border-radius: 4px;
+            display: none;
+        }
+
+        .search-box .ledger-row {
+            padding: 7px 10px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .search-box .ledger-row:hover {
+            background: #eef5ff;
+        }
+
+        /* Balance box */
+        .combine {
+            margin-top: 10px;
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .subtext {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .balance-value {
+            font-weight: 700;
+            font-size: 13px;
+            color: #00763f;
+            /* green tally style */
+        }
+
+        /* ----------- CENTER TABLE ----------- */
+        .center {
+            background: #d7ffd7;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #dcdcdc;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+
+        table th {
+            background: #f2f6ff;
+            padding: 7px;
+            font-size: 12px;
+            font-weight: 600;
+            border-bottom: 1px solid #ccc;
+        }
+
+        table td {
+            padding: 2px;
+        }
+
+        .table-input {
+            width: 100%;
+            padding: 3px 7px;
+            border: 1px solid #cfcfcf;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .del-row {
+            border: none;
+            background: #e04646;
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* Total Section */
+        #grand_total {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        /* ----------- RIGHT PANEL ----------- */
+        .right {
+            background: #d7ffd7;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #dcdcdc;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+        }
+
+        #btnSave {
+            background: #0077cc;
+            color: white;
+            border: none;
+            font-size: 15px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        #btnSave:hover {
+            background: #0062a5;
+        }
+
+        /* Footer shortcuts */
+        .right div {
+            color: #666;
+            padding: 3px 0;
+        }
+
+        /* ---------- RESPONSIVE ---------- */
+        @media (max-width: 900px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .center {
+            position: relative;
+        }
+
+        #ledgerSearchBox {
+            background: #ddd;
+            border: 1px solid #c7c7c7;
+            border-radius: 4px;
+            min-height: 475px;
+            max-height: 520px;
+            overflow-y: auto;
+            display: none;
+            z-index: 3000;
+            margin-right: 50px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        .ledger-row {
+            padding: 7px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+        }
+
+        .ledger-row:last-child {
+            border-bottom: none;
+        }
+
+        .ledger-row:hover {
+            background: #133e83 !important;
+            color: #fff;
+        }
+
+        .ledger-row.active {
+            background: #133e83;
+            color: #fff;
+        }
+
+        .search-box {
+            font-size: 12px !important;
+        }
+
+        input[type=number].no-spinner::-webkit-inner-spin-button,
+        input[type=number].no-spinner::-webkit-outer-spin-button {
+            -webkit-appearance: none !important;
+            margin: 0;
+        }
+
+        /* ===== SCROLLABLE ITEMS GRID ===== */
+        .table-scroll {
+            max-height: 360px;
+            /* adjust as you like */
+            overflow-y: auto;
+            border: 0px solid #ddd;
+        }
+
+        /* Sticky header */
+        .table-scroll thead th {
+            position: sticky;
+            top: 0;
+            background: #f2f6ff;
+            z-index: 10;
+        }
+
+        /* Prevent column shifting */
+        .table-scroll table {
+            table-layout: fixed;
+        }
+    </style>
+
+</head>
+
+<body>
+    <script>
+        window.IS_EDIT_MODE = {{ isset($editMode) && $editMode ? 'true' : 'false' }};
+        window.EDIT_SALE_ID = {{ isset($sale) ? $sale->id : 'null' }};
+    </script>
+
+    <div class="header">
+        <strong>PARTS SALES TRANSACTION</strong>
+        <strong>RENUKA HYDRAULICS</strong>
+    </div>
+
+    <div class="layout" style="height: 80vh;">
+        <div class="left">
+
+            @if (auth()->user()->user_role === 'admin')
+                <div class="field-row position-relative">
+                    <label>Select Store</label>
+
+                    <input type="text" id="store_selector_input" class="table-input keynav" autocomplete="off"
+                        readonly value="{{ session('store_name') ?? '' }}" style="font-weight:600;font-size:12px;">
+
+                    <div id="storeBox" class="dd-box"></div>
+
+                    <input type="hidden" id="store_selector" value="{{ session('store_id') }}">
+                </div>
+                <hr>
+            @endif
+
+
+            <div class="field-row">
+                <label>No.</label>
+                <input id="invoice_no" class="table=input" readonly style="font-weight: 600; font-size: 12px;">
+            </div>
+
+            <div class="field-row">
+                <label>Reference No</label>
+                <input class="table-input key-nav" id="reference_no">
+            </div>
+
+            <div class="field-row" style="text-align:right">
+                <label style="float:left">Date</label>
+                <input type="text" id="sale_date" value="{{ date('Y-m-d') }}" style="width:140px">
+            </div>
+
+            <hr>
+
+            <div class="field-row">
+                <label>Party A/c Name</label>
+                <input id="customer_name" class="ledger_input table-input" data-ledger-id=""
+                    style="font-weight: 600; font-size: 12px;">
+
+            </div>
+
+            <div class="field-row">
+                <label>WhatsApp No</label>
+                <input id="customer_whatsapp" class="keynav table-input" style="font-weight: 600; font-size: 12px;">
+            </div>
+
+            <div class="field-row">
+                <label>Sales ledger</label>
+                <input value="Sale Account" readonly style="background:#eee; font-weight: 600; font-size: 12px;">
+            </div>
+
+            <div class="field-row position-relative">
+                <label>Cash/Credit</label>
+
+                <input type="text" id="cash_credit_input" class="table-input keynav" autocomplete="off" readonly
+                    value="Cash">
+
+                <div id="cashCreditBox" class="dd-box"></div>
+
+                <input type="hidden" name="cash_credit" id="cash_credit" value="cash">
+            </div>
+            <br>
+
+            <div class="row d-flex">
+                <div class="combine">
+                    <div class="subtext">Current balance:</div>
+                    <div class="balance-value" id="customer_balance">0.00 Cr</div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="center">
+
+            {{-- part & ledger suggestion list --}}
+            <div id="ledgerSearchBox" class="search-box ledger-box"></div>
+            <div class="search-box ledger-box" id="partSearchBox"></div>
+
+            <div class="table-scroll" style="min-height: 55vh;">
+                <table style="line-height: 1.0 !important">
+                    <thead>
+                        <tr>
+                            <th style="width:40%">Name of the Item</th>
+                            <th style="width:10%">Qty</th>
+                            <th style="width:15%">Rate</th>
+                            <th style="width:10%">Unit</th>
+                            <th style="width:10%">Disc %</th>
+                            <th style="width:25%">Amount</th>
+                            <th style="width:5%">✖</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsBody">
+                        <tr class="item-row">
+                            <td><input class="table-input item_name keynav" data-id="" data-col="0">
+                                <input type="hidden" class="part_id">
+                                <input type="hidden" class="part_no">
+                            </td>
+                            <td><input class="table-input qty keynav" type="text" step="1.00" data-col="1"></td>
+                            <td><input class="table-input rate keynav" type="text" step="0.01" data-col="2">
+                            </td>
+                            <td>
+                                <input class="table-input type keynav" type="text" data-col="3" readonly>
+                            </td>
+                            <td><input class="table-input disc keynav" type="text" step="0.01" data-col="4">
+                            </td>
+                            <td><input class="table-input amount keynav" readonly data-col="5"></td>
+                            <td><button class="del-row"
+                                    style="border:none;background:red;color:white;padding:2px 6px;cursor:pointer">X</button>
+                            </td>
+
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="bottom-right">
+                <div style="margin-top:10px; text-align:right">
+                    <label>Cash Discount:</label>
+                    <input type="text" class="cash_discount table-input" id="cash_discount" step="0.01"
+                        value="0" min="0" style="width:70px; text-align:center;">
+                </div>
+
+
+                <div style="margin-top:10px;text-align:right; font-size: 14px;">
+                    Subtotal: <strong id="subtotal">0.00</strong><br>
+                    Cash Discount: <strong id="discount_total">0.00</strong><br>
+                    GST: <strong id="gst_total">0.00</strong><br>
+                    {{-- CGST: <strong id="cgst_total">0.00</strong><br>
+SGST: <strong id="sgst_total">0.00</strong><br> --}}
+                    Round off: <strong id="roundoff_total">0.00</strong><br><br>
+                    <h5>Total: ₹ <span id="grand_total">0.00</span></h4>
+                </div>
+
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" id="apply_gst">
+                    <label class="form-check-label" for="apply_gst">
+                        Apply GST
+                    </label>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="right">
+            <button id="btnSave" style="width:100%;padding:10px; cursor: pointer;">F3: Save</button>
+            <hr>
+            <div id="addLedgerBtn" style="margin-top:10px; font-size: 12px; cursor: pointer">F1: Add Ledger</div>
+            <div id="addPartBtn" style="margin-top:10px; font-size: 12px; cursor: pointer">F2: Add Part</div>
+            <div id="exitBtn" style="margin-top:10px; font-size: 12px; cursor:pointer;">
+                F4: Exit
+            </div>
+
+            <div id="viewModeBtn" style="margin-top:10px; font-size: 12px; cursor:pointer;">
+                F6: View Mode
+            </div>
+
+            <div id="viewSale"
+                style="margin-top:10px; font-size: 12px; cursor:pointer;color: #0077cc; font-weight: 700;">
+                F8: Sale
+            </div>
+
+            <div id="viewPurchase" style="margin-top:10px; font-size: 12px; cursor:pointer;">
+                F9: Purchase
+            </div>
+
+            <div id="viewPayment" style="margin-top:10px; font-size: 12px; cursor:pointer;">
+                F10: Payment
+            </div>
+
+            <div id="viewStock" style="margin-top:10px; font-size: 12px; cursor:pointer;">
+                F11: Stock Transfer
+            </div>
+
+            <div id="viewModeBtn" style="margin-top:10px; font-size: 12px; cursor:pointer;">
+                Alt + G: GST
+            </div>
+
+            <div id="viewSalesPreview" style="margin-top:10px; font-size: 12px; cursor:pointer;">
+                Alt + P: Preview Invoice
+            </div>
+
+            <div id="viewPartAvailable" onClick="openPartsPage()"
+                style="margin-top:10px; font-size: 12px; cursor:pointer;">
+                Alt + S: Parts Availability
+            </div>
+
+        </div>
+    </div>
+
+    <div class="layout center mt-3">
+        <small>
+            Selling Price :
+            <strong id="sellingPriceDisplay">0.00</strong>
+        </small>
+
+        <small>
+            MRP :
+            <strong id="mrpDisplay">0.00</strong>
+        </small>
+    </div>
+
+
+
+
+    <div class="search-box" id="partSearchBox"></div>
+
+    {{-- modals --}}
+    <div class="modal fade" id="addLedgerModal" tabindex="-1" aria-labelledby="addLedgerModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addLedgerModalLabel">Add New Ledger</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <form id="ledgerForm">
+                    @csrf
+                    <div class="modal-body">
+                        <div class="row">
+
+                            <!-- Customer Name -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Customer Name *</label>
+                                <input type="text" name="name" id="ledger_name" class="form-control" required>
+                            </div>
+
+                            <!-- Mobile -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Mobile No *</label>
+                                <input type="text" name="mobile_no" id="ledger_mobile" class="form-control"
+                                    required>
+                                <div class="invalid-feedback">Mobile No already exists</div>
+                            </div>
+
+                            <!-- Category -->
+                            <div class="col-md-6 mb-3 position-relative">
+                                <label class="form-label">Category *</label>
+                                <input type="text" name="category" id="category_input" class="form-control"
+                                    autocomplete="off">
+                                <div id="categoryBox" class="dd-box"></div>
+                            </div>
+
+
+                            <!-- Group -->
+                            <div class="col-md-6 mb-3 position-relative">
+                                <label class="form-label">Group Name *</label>
+                                <input type="text" name="group_name" id="group_input" class="form-control"
+                                    autocomplete="off">
+                                <div id="groupBox" class="dd-box"></div>
+                            </div>
+
+
+                            <!-- Address -->
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label">Address</label>
+                                <input type="text" name="address" class="form-control" rows="2"></input>
+                            </div>
+
+                            <!-- State -->
+                            <div class="col-md-6 mb-3 position-relative">
+                                <label class="form-label">State *</label>
+                                <input type="text" name="state" id="state_input" class="form-control"
+                                    autocomplete="off">
+                                <div id="stateBox" class="dd-box"></div>
+                            </div>
+
+
+                            <!-- City -->
+                            <div class="col-md-6 mb-3 position-relative">
+                                <label class="form-label">City *</label>
+                                <input type="text" name="city" id="city_input" class="form-control"
+                                    autocomplete="off">
+                                <div id="cityBox" class="dd-box"></div>
+                            </div>
+
+
+                            <!-- Pincode -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Pincode</label>
+                                <input type="text" name="pincode" id="pincode" class="form-control">
+                            </div>
+
+                            <!-- PAN -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">PAN No.</label>
+                                <input type="text" name="pan_it_no" class="form-control">
+                            </div>
+
+                            <!-- GST -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">GST No.</label>
+                                <input type="text" name="gstin_uin" class="form-control">
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success" id="saveBtnLedger">Save Ledger</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Add Part Modal -->
+    <div class="modal fade" id="addPartModal" tabindex="-1" aria-labelledby="addPartModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addPartModalLabel">Add New Part</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <form id="partForm">
+                    @csrf
+
+                    <div class="modal-body">
+                        <div class="row">
+
+                            <div class="mb-3 col-md-6 position-relative">
+                                <label class="form-label">Brand Name</label>
+
+                                <style>
+                                    .dropdown-icon {
+                                        position: absolute;
+                                        right: 8px;
+                                        /* tighter */
+                                        top: 50%;
+                                        transform: translateY(-50%);
+                                        font-size: 12px;
+                                        color: #666;
+                                        cursor: pointer;
+                                    }
+                                </style>
+                                <div class="position-relative">
+                                    <input type="text" name="brand_name" id="size" class="form-control"
+                                        style="padding-right: 28px;" placeholder="Brand" autocomplete="off">
+
+                                    <span class="dropdown-icon">
+                                        <i class="fas fa-chevron-down"></i>
+                                    </span>
+                                </div>
+
+
+                                <!-- Brand Suggestions -->
+                                <div id="brandList" class="list-group position-absolute w-100 shadow-sm"
+                                    style="z-index:1055; max-height:200px; overflow-y:auto; display:none;">
+                                </div>
+                            </div>
+
+
+                            <div class="mb-3 col-md-6">
+
+                                <label class="form-label">Part Number</label>
+
+                                <input type="text" name="part_number" id="number" class="form-control"
+                                    required>
+                                <!-- Dropdown for part name suggestions -->
+                                <div id="part_add_suggestions" class="suggestions-list-2"
+                                    style="display:none; border: 1px solid #ccc; position: absolute; max-height: 200px; overflow-y: auto; border-radius: 5px; pointer-events: none; user-select: none; width: 44.5%; z-index:999;">
+                                    <table class="table table-suggestion"
+                                        style="width: 100%; border-collapse: collapse; font-size: 12px !important;">
+                                        <thead>
+
+                                        </thead>
+                                        <tbody id="suggestions-table-body">
+                                            <!-- Suggestions here -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="invalid-feedback mt-5">Part number already exists</div>
+                            </div>
+
+
+
+                            <div class="mb-3 col-md-6">
+                                <label class="form-label">Part Name</label>
+                                <input type="text" name="part_name" id="name" class="form-control" required>
+                            </div>
+
+                            <div class="mb-3 col-md-6 position-relative">
+                                <label class="form-label">Unit</label>
+
+                                <input type="text" name="part_unit" id="unit_input" class="form-control"
+                                    autocomplete="off" required>
+
+                                <div id="unitBox" class="dd-box dd-box-inner"></div>
+                            </div>
+
+
+                            <div class="mb-3 col-md-6">
+                                <label class="form-label">Base Price</label>
+                                <input type="text" name="base_price" class="form-control">
+                            </div>
+
+                            <div class="mb-3 col-md-6">
+                                <label class="form-label">Cost Price</label>
+                                <input type="text" name="cost_price" class="form-control">
+                            </div>
+
+                            <div class="mb-3 col-md-6">
+                                <label class="form-label">Selling Price</label>
+                                <input type="text" name="selling_price" class="form-control">
+                            </div>
+
+                            <div class="mb-3 col-md-6">
+                                <label class="form-label">MRP Price</label>
+                                <input type="text" name="mrp" class="form-control">
+                            </div>
+
+                            <div class="mb-3 col-md-6">
+                                <label class="form-label">HSN Code</label>
+                                <input type="text" name="hsn_code" class="form-control">
+                            </div>
+
+                            <div class="mb-3 col-md-6">
+                                <label class="form-label">GST %</label>
+                                <input type="text" name="gst_details" class="form-control">
+                            </div>
+
+                            <div class="mb-3 col-md-6">
+                                <label class="form-label">Shelf No</label>
+                                <input type="text" name="shelf_no" class="form-control">
+                            </div>
+
+                            <div class="mb-3 col-md-6">
+                                <label class="form-label">Minimum Stock</label>
+                                <input type="text" name="stock" class="form-control">
+                            </div>
+
+                            @if (auth()->user()->user_role == 'admin')
+                                <div class="mb-3 col-md-6 position-relative" id="openingStockStoreWrap">
+                                    <label class="form-label">Store</label>
+                                    <input type="text" name="opening_store_name" id="opening_store_input"
+                                        class="form-control" autocomplete="off" placeholder="Select store">
+                                    <input type="hidden" name="opening_store_id" id="opening_store_id">
+                                    <div id="openingStoreBox" class="dd-box dd-box-inner"></div>
+                                </div>
+                            @endif
+
+                            <div class="mb-3 col-md-6" id="openingStockQtyWrap">
+                                <label class="form-label">Add Stock Qty</label>
+                                <input type="text" name="opening_stock" id="opening_stock" class="form-control"
+                                    placeholder="Enter qty to add">
+                                <small class="text-muted">Current stock: <span id="currentStockDisplay">0</span>.
+                                    Entered value will be added on save.</small>
+                            </div>
+
+                            @if (auth()->user()->user_role != 'admin')
+                                <input type="hidden" name="opening_store_id" id="opening_store_id"
+                                    value="{{ session('store_id') }}">
+                            @endif
+
+                            <input type="hidden" name="opening_stock_old" id="opening_stock_old">
+
+                        </div>
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success" id="savePartBtn">Save</button>
+                    </div>
+                </form>
+
+
+
+            </div>
+        </div>
+    </div>
+
+    {{-- preview modal --}}
+    <style>
+        .modal-inv {
+            padding-top: 20px;
+        }
+
+        .modal-inv .modal-header {
+            gap: 25px;
+        }
+
+        @media print {
+
+            .invoice-container {
+                width: 190mm !important;
+                min-height: 277mm !important;
+            }
+
+        }
+    </style>
+    <div class="modal fade modal-inv" id="invoicePreviewModal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+
+                <div class="modal-header py-2">
+                    <h6 class="modal-title">Invoice Preview</h6>
+
+                    <button type="button" class="btn btn-primary btn-sm me-2" onclick="printPreviewA4()">
+                        <i class="fas fa-print"></i> Print A4
+                    </button>
+
+                    <button type="button" class="btn btn-warning btn-sm me-2" onclick="printPreviewThermal()">
+                        <i class="fas fa-receipt"></i> Print Thermal
+                    </button>
+
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body p-0" style="height:90vh;">
+                    <div class="nav" style="position: fixed; top: 40%; padding: 20px; font-size: small;">
+                        pg up : &#8593; <br>
+                        pg down : &#8595;
+                    </div>
+                    <iframe id="invoicePreviewFrame" style="width:100%; height:100%; border:none;"></iframe>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+    {{-- success modal --}}
+    <style>
+        .success-modal {
+            border-radius: 18px;
+            backdrop-filter: blur(12px);
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+            animation: popUp 0.35s ease-out;
+        }
+
+        @keyframes popUp {
+            from {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .custom-modal-header {
+            background: linear-gradient(135deg, #28a745, #2ecc71);
+            color: white;
+            padding: 25px;
+            border-bottom: none;
+            text-align: center;
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+        }
+
+        .big-icon {
+            font-size: 70px;
+            color: white;
+            text-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .invoice-display {
+            font-size: 18px;
+            background: #ffffff;
+            padding: 12px 25px;
+            border-radius: 12px;
+            border: 1px solid #e3e3e3;
+            font-weight: 700;
+            display: inline-block;
+            color: #333;
+            margin-top: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .action-btn {
+            min-width: 100px;
+            padding: 12px 15px;
+            font-size: 16px;
+            border-radius: 10px;
+            transition: 0.25s ease-in-out;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+        }
+
+        #btnPreview {
+            background: #3498db;
+            border: none;
+            color: white;
+        }
+
+        #btnPreview:hover {
+            background: #2980b9;
+        }
+
+        #btnPrint {
+            background: #6c757d;
+            border: none;
+            color: white;
+        }
+
+        #btnPrint:hover {
+            background: #5a6268;
+        }
+
+        #btnWhatsApp {
+            background: #25d366;
+            border: none;
+            color: white;
+        }
+
+        #btnWhatsApp:hover {
+            background: #1ebe57;
+        }
+    </style>
+
+
+    <div class="modal fade" id="saleSuccessModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content success-modal">
+
+                <div class="custom-modal-header position-relative">
+
+                    <button type="button" class="btn-close position-absolute top-0 end-0 m-3"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+
+                    <i class="fas fa-check-circle big-icon"></i>
+                    <h3 class="mt-2 mb-1">Sale Saved Successfully</h3>
+                </div>
+
+                <div class="modal-body text-center">
+
+                    <div>
+                        <span class="invoice-display">
+                            Invoice: <span id="modalInvoiceNo"></span>
+                        </span>
+                    </div>
+
+                    <div class="mt-4 d-flex justify-content-center flex-wrap gap-2">
+
+                        <button class="btn action-btn" id="btnPreview">
+                            <i class="fas fa-eye"></i> Preview
+                        </button>
+
+                        <button class="btn action-btn" id="btnPrint">
+                            <i class="fas fa-print"></i> Print
+                        </button>
+
+                        <button class="btn action-btn" id="btnWhatsApp">
+                            <i class="fab fa-whatsapp"></i> WhatsApp
+                        </button>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+
+
+
+    {{-- part num check and save btn --}}
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+
+            const input = document.getElementById("number");
+            const saveBtn = document.getElementById("savePartBtn");
+            const feedback = input.closest(".mb-3").querySelector(".invalid-feedback");
+
+            let timer;
+
+            input.addEventListener("input", function() {
+
+                const value = this.value.trim();
+                clearTimeout(timer);
+
+                if (value.length < 2) {
+                    input.classList.remove("is-invalid");
+                    feedback.style.display = "none";
+                    saveBtn.disabled = false;
+                    return;
+                }
+
+                timer = setTimeout(() => {
+
+                    fetch(`/check-part-number?part_number=${encodeURIComponent(value)}`)
+                        .then(res => res.json())
+                        .then(data => {
+
+                            if (data.exists) {
+                                input.classList.add("is-invalid");
+                                feedback.style.display = "block"; // 🔥 FORCE SHOW
+                                saveBtn.disabled = true;
+                            } else {
+                                input.classList.remove("is-invalid");
+                                feedback.style.display = "none";
+                                saveBtn.disabled = false;
+                            }
+
+                        })
+                        .catch(err => console.error(err));
+
+                }, 300);
+
+            });
+
+        });
+    </script>
+
+    {{-- ledger mobile num check and save btn --}}
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+
+            const mobileInput = document.getElementById("ledger_mobile");
+            const saveBtn = document.getElementById("saveBtnLedger");
+
+            saveBtn.disabled = false;
+
+            mobileInput.addEventListener("keyup", function() {
+
+                if (LEDGER_EDIT_MODE) return;
+
+                let mobile = this.value.trim();
+                if (!mobile) {
+                    mobileInput.classList.remove("is-invalid");
+                    saveBtn.disabled = false;
+                    return;
+                }
+
+                fetch(`/check-ledger-mobile?mobile=${mobile}&id=${EDIT_LEDGER_ID || ''}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.exists) {
+                            mobileInput.classList.add("is-invalid");
+                            saveBtn.disabled = true;
+                        } else {
+                            mobileInput.classList.remove("is-invalid");
+                            saveBtn.disabled = false;
+                        }
+                    });
+            });
+
+        });
+    </script>
+
+
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+
+            const stores = @json($stores);
+            let storeIndex = -1;
+
+            function renderStores() {
+                const box = $("#storeBox");
+                box.empty();
+                storeIndex = -1;
+
+                stores.forEach((store, i) => {
+                    box.append(`
+                <div class="dd-item"
+                     data-index="${i}"
+                     data-id="${store.id}">
+                     ${store.name}
+                </div>
+            `);
+                });
+
+                box.show();
+            }
+
+            function selectStore(store) {
+
+                $("#store_selector_input").val(store.name);
+                $("#store_selector").val(store.id);
+                $("#storeBox").hide();
+
+                // 🔥 Save to session (NO reload)
+                $.post("{{ route('admin.set.store') }}", {
+                    store_id: store.id,
+                    _token: "{{ csrf_token() }}"
+                });
+
+                // Move to reference number
+                focusAtStart($("#reference_no")[0]);
+            }
+
+            // Show dropdown
+            $("#store_selector_input").on("keydown", function(e) {
+
+                const items = $("#storeBox .dd-item");
+
+                // 🔹 ENTER KEY
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+
+                    // 👉 If CLOSED → OPEN only
+                    if ($("#storeBox").is(":hidden")) {
+
+                        renderStores();
+
+                        const newItems = $("#storeBox .dd-item");
+
+                        if (newItems.length) {
+                            storeIndex = 0;
+                            newItems.removeClass("active");
+                            newItems.eq(0).addClass("active");
+                        }
+
+                        return;
+                    }
+
+                    // 👉 If OPEN → SELECT
+                    if (storeIndex >= 0) {
+                        const store = stores[storeIndex];
+                        selectStore(store);
+                    }
+
+                    return;
+                }
+
+                // 🔽 DOWN
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+
+                    if ($("#storeBox").is(":hidden")) {
+                        renderStores();
+                    }
+
+                    const items = $("#storeBox .dd-item");
+
+                    storeIndex = Math.min(items.length - 1, storeIndex + 1);
+                }
+
+                // 🔼 UP
+                if (e.key === "ArrowUp") {
+                    e.preventDefault();
+
+                    const items = $("#storeBox .dd-item");
+                    storeIndex = Math.max(0, storeIndex - 1);
+                }
+
+                // 🔥 Highlight
+                const itemsUpdated = $("#storeBox .dd-item");
+                itemsUpdated.removeClass("active");
+
+                if (storeIndex >= 0) {
+                    itemsUpdated.eq(storeIndex).addClass("active");
+                }
+
+            });
+
+            // Mouse select
+            $(document).on("mousedown", "#storeBox .dd-item", function() {
+                const index = $(this).data("index");
+                selectStore(stores[index]);
+            });
+
+            // Close outside
+            $(document).on("click", function(e) {
+                if (!$(e.target).closest("#store_selector_input, #storeBox").length) {
+                    $("#storeBox").hide();
+                }
+            });
+
+        });
+
+        // 🔥 AUTO OPEN STORE DROPDOWN ON PAGE LOAD
+        $(window).on("load", function() {
+
+            const isAdmin = "{{ auth()->user()->user_role }}" === "admin";
+            if (!isAdmin) return;
+
+            const input = $("#store_selector_input");
+            if (!input.length) return;
+
+            setTimeout(() => {
+
+                input.focus();
+
+                // Open dropdown
+                renderStores();
+
+                const items = $("#storeBox .dd-item");
+                if (!items.length) return;
+
+                // 🔥 Highlight first store automatically
+                storeIndex = 0;
+                items.removeClass("active");
+                items.eq(0).addClass("active");
+
+            }, 200);
+
+        });
+    </script>
+
+    <script>
+        $(document).ready(function() {
+
+            const options = ["Cash", "Credit"];
+            let index = -1;
+
+            function render() {
+                const box = $("#cashCreditBox");
+                box.empty();
+                index = -1;
+
+                options.forEach((opt, i) => {
+                    box.append(`<div class="dd-item" data-index="${i}">${opt}</div>`);
+                });
+
+                box.show();
+            }
+
+            function selectValue(value) {
+                $("#cash_credit_input").val(value);
+                $("#cash_credit").val(value.toLowerCase());
+                $("#cashCreditBox").hide();
+
+                focusAtStart(
+                    $("#itemsBody .item-row:first .item_name")[0]
+                );
+            }
+
+            // Show on focus
+            $("#cash_credit_input").on("focus", function() {
+                render();
+            });
+
+            // Keyboard control
+            $("#cash_credit_input").on("keydown", function(e) {
+
+                const items = $("#cashCreditBox .dd-item");
+                if (!items.length) return;
+
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    index = Math.min(items.length - 1, index + 1);
+                }
+
+                if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    index = Math.max(0, index - 1);
+                }
+
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (index >= 0) {
+                        selectValue(items.eq(index).text());
+                    }
+                    return;
+                }
+
+                items.removeClass("active");
+                if (index >= 0) {
+                    items.eq(index).addClass("active");
+                }
+            });
+
+            // Mouse select
+            $(document).on("mousedown", "#cashCreditBox .dd-item", function() {
+                selectValue($(this).text());
+            });
+
+            // Close outside
+            $(document).on("click", function(e) {
+                if (!$(e.target).closest("#cash_credit_input, #cashCreditBox").length) {
+                    $("#cashCreditBox").hide();
+                }
+            });
+
+        });
+    </script>
+
+    <script>
+        let FOCUS_BY_MOUSE = false;
+        // If user clicks → allow normal delete
+        $(document).on("mousedown", "input, textarea", function() {
+            FOCUS_BY_MOUSE = true;
+        });
+
+        // Reset after focus stabilizes
+        $(document).on("focus", "input, textarea", function() {
+            setTimeout(() => {
+                FOCUS_BY_MOUSE = false;
+            }, 50);
+        });
+
+
+        function focusAtStart(el) {
+
+            if (!el) return;
+
+            requestAnimationFrame(() => {
+
+                try {
+
+                    if (
+                        el &&
+                        document.body.contains(el) &&
+                        typeof el.focus === "function"
+                    ) {
+                        el.focus();
+                    }
+
+                    if (
+                        el &&
+                        document.body.contains(el) &&
+                        typeof el.setSelectionRange === "function"
+                    ) {
+                        el.setSelectionRange(0, 0);
+                    }
+
+                } catch (e) {}
+            });
+        }
+    </script>
+
+
+
+    {{-- preview invoice --}}
+    <script>
+        window.saleIds = @json($sales->pluck('id'));
+        window.currentSaleIndex = 0; // start from most recent
+
+        function loadInvoiceByIndex() {
+
+            if (!window.saleIds || window.saleIds.length === 0) return;
+
+            const saleId = window.saleIds[window.currentSaleIndex];
+            if (!saleId) return;
+
+            $("#invoicePreviewFrame").attr(
+                "src",
+                `/sales/${saleId}/preview`
+            );
+        }
+
+        $("#viewSalesPreview").on("click", function() {
+
+            if (!window.saleIds || !saleIds.length) return;
+
+            window.currentSaleIndex = 0;
+
+            loadInvoiceByIndex();
+            $("#invoicePreviewModal").modal("show");
+        });
+
+        document.addEventListener("keydown", function(e) {
+
+            if (!$("#invoicePreviewModal").hasClass("show")) return;
+
+            // PAGE DOWN → OLDER SALE
+            if (e.key === "PageDown") {
+                e.preventDefault();
+
+                if (currentSaleIndex < saleIds.length - 1) {
+                    currentSaleIndex++;
+                    loadInvoiceByIndex();
+                }
+            }
+
+            // PAGE UP → NEWER SALE
+            if (e.key === "PageUp") {
+                e.preventDefault();
+
+                if (currentSaleIndex > 0) {
+                    currentSaleIndex--;
+                    loadInvoiceByIndex();
+                }
+            }
+        });
+
+        document.addEventListener("keydown", function(e) {
+
+            // ALT + P → Open Invoice Preview
+            if (e.altKey && !e.shiftKey && !e.ctrlKey && e.key.toLowerCase() === "p") {
+
+                // prevent browser / OS shortcuts
+                e.preventDefault();
+                e.stopPropagation();
+
+                // if modal already open, do nothing
+                if ($("#invoicePreviewModal").hasClass("show")) return;
+
+                if (!window.saleIds || !window.saleIds.length) return;
+
+                // always start from most recent
+                window.currentSaleIndex = 0;
+                loadInvoiceByIndex();
+
+                $("#invoicePreviewModal").modal("show");
+            }
+        });
+    </script>
+
+    {{-- select category group name in ledger modal --}}
+    <script>
+        function advancedDropdown(input, box, list, nextFocusSelector = null) {
+            let index = -1;
+
+            function render(q = '') {
+                let html = '';
+                list
+                    .filter(v => v.toLowerCase().includes(q.toLowerCase()))
+                    .forEach((v, i) => {
+                        html += `<div class="dd-item" data-index="${i}">${v}</div>`;
+                    });
+
+                box.html(html).show();
+                index = -1;
+            }
+
+            // SHOW ALL ON FOCUS
+            input.on('focus', function() {
+                render('');
+            });
+
+            // FILTER ON TYPE
+            input.on('input', function() {
+                render(this.value);
+            });
+
+            input.on('keydown', function(e) {
+
+                if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) return;
+
+                e.preventDefault();
+                e.stopPropagation();
+
+                const items = box.find('.dd-item');
+                if (!items.length) return;
+
+                if (e.key === 'ArrowDown') {
+                    index = (index + 1) % items.length;
+                }
+
+                if (e.key === 'ArrowUp') {
+                    index = (index - 1 + items.length) % items.length;
+                }
+
+                if (e.key === 'Enter') {
+
+                    e.preventDefault();
+
+                    // ✅ IF ITEM SELECTED → use it
+                    if (index >= 0) {
+                        input.val(items.eq(index).text());
+                    }
+
+                    // 🔥 ALWAYS CLOSE DROPDOWN
+                    box.hide();
+
+                    // 🔥 ALWAYS MOVE NEXT
+                    if (nextFocusSelector) {
+                        setTimeout(() => {
+                            const el = $(nextFocusSelector)[0];
+                            if (!el) return;
+
+                            el.focus();
+
+                            if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") {
+                                el.setSelectionRange(0, 0);
+                            }
+                        }, 0);
+                    }
+
+                    return;
+                }
+
+                items.removeClass('active');
+                if (index >= 0) {
+                    items.eq(index).addClass('active');
+                }
+            });
+
+            // MOUSE SELECT
+            box.on('mousedown', '.dd-item', function() {
+
+                input.val($(this).text());
+                box.hide();
+
+                if (nextFocusSelector) {
+                    setTimeout(() => {
+
+                        const el = $(nextFocusSelector)[0];
+                        if (!el) return;
+
+                        el.focus();
+
+                        // Force cursor to START
+                        if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") {
+                            el.setSelectionRange(0, 0);
+                        }
+
+                    }, 0);
+                }
+            });
+
+            // CLICK OUTSIDE CLOSE
+            $(document).on('click', function(e) {
+                if (!$(e.target).closest(input, box).length) {
+                    box.hide();
+                }
+            });
+
+            // CLOSE ON BLUR
+            input.on('blur', function() {
+                setTimeout(() => {
+                    box.hide();
+                }, 150);
+            });
+
+        }
+
+        $(document).ready(function() {
+            const storeListForOpening = @json($stores);
+
+            advancedDropdown(
+                $('#opening_store_input'),
+                $('#openingStoreBox'),
+                storeListForOpening.map(s => s.name),
+                '#opening_stock'
+            );
+
+            $('#openingStoreBox').on('mousedown', '.dd-item, click', function() {
+                const name = $(this).text();
+                const match = storeListForOpening.find(s => s.name === name);
+                if (match) {
+                    $('#opening_store_id').val(match.id);
+                    if (PART_EDIT_MODE && EDIT_PART_ID) {
+                        loadOpeningStock(EDIT_PART_ID, match.id);
+                    }
+                }
+            });
+
+            $('#opening_store_input').on('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    setTimeout(() => {
+                        const name = $(this).val();
+                        const match = storeListForOpening.find(s => s.name === name);
+                        if (match) {
+                            $('#opening_store_id').val(match.id);
+                            if (PART_EDIT_MODE && EDIT_PART_ID) {
+                                loadOpeningStock(EDIT_PART_ID, match.id);
+                            }
+                        }
+                    }, 0);
+                }
+            });
+        });
+
+        $(document).ready(function() {
+
+            advancedDropdown(
+                $('#category_input'),
+                $('#categoryBox'),
+                ['Customer', 'Vendor', 'Engineer'],
+                '#group_input'
+            );
+
+            advancedDropdown(
+                $('#group_input'),
+                $('#groupBox'),
+                ['Sundry Debtors', 'Sundry Creditors'],
+                'input[name="address"]'
+            );
+
+            advancedDropdown(
+                $('#unit_input'),
+                $('#unitBox'),
+                ['PCS', 'MTR', 'LTR'],
+                'input[name="base_price"]'
+            );
+
+        });
+    </script>
+
+
+    <script>
+        let MODAL_OPEN = false;
+
+        $(document).on('shown.bs.modal', '.modal', function() {
+            MODAL_OPEN = true;
+            $('#partSearchBox, #ledgerSearchBox').hide();
+        });
+
+        $(document).on('hidden.bs.modal', '.modal', function() {
+            MODAL_OPEN = false;
+        });
+
+        $('#customer_name').on('input focus', function() {
+
+            if (MODAL_OPEN) return;
+
+            $('#ledgersearchbox').show();
+        });
+
+        $(document).on('keydown keyup', '.modal input, .modal textarea', function(e) {
+            if (e.altKey) {
+                e.preventDefault();
+                e.stopPropagation();
+                $('#partSearchBox, #ledgerSearchBox').hide();
+            }
+        });
+    </script>
+
+    <script>
+        window.STORE_LOCKED = true;
+
+        document.addEventListener("DOMContentLoaded", function() {
+
+            if (!window.IS_EDIT_MODE || !window.EDIT_SALE_DATA) return;
+
+            const cgst = Number(window.EDIT_SALE_DATA.cgst) || 0;
+            const sgst = Number(window.EDIT_SALE_DATA.sgst) || 0;
+
+            $("#gst_total").text((cgst + sgst).toFixed(2));
+        });
+    </script>
+
+
+
+
+    <script>
+        $('#addLedgerModal').on('shown.bs.modal', function() {
+
+            const el = $('#ledger_name')[0];
+            if (!el) return;
+
+            el.focus();
+
+            // Force cursor to START
+            if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") {
+                el.setSelectionRange(0, 0);
+            }
+        });
+    </script>
+
+    <script>
+        let stateIndex = -1;
+        let stateList = @json($states);
+
+        function renderStates(filter = "") {
+            const box = $("#stateBox");
+            box.empty();
+            stateIndex = -1;
+
+            const matches = stateList.filter(s => {
+
+                let stateName =
+                    typeof s === "string" ?
+                    s :
+                    s.name;
+
+                return stateName.toLowerCase()
+                    .includes(filter.toLowerCase());
+            });
+
+            if (!matches.length) {
+                box.hide();
+                return;
+            }
+
+            matches.forEach((s, i) => {
+                box.append(`<div class="dd-item" data-index="${i}">${typeof s === "string" ? s : s.name}</div>`);
+            });
+
+            box.show();
+        }
+
+        $("#state_input").on("focus", function() {
+            renderStates("");
+        });
+
+
+        $("#state_input").on("input", function() {
+            renderStates(this.value);
+        });
+
+
+        $("#state_input").on("keydown", function(e) {
+
+            if (
+                e.key === "ArrowDown" ||
+                e.key === "ArrowUp" ||
+                e.key === "Enter"
+            ) {
+                e.stopImmediatePropagation();
+            }
+
+            const items = $("#stateBox .dd-item");
+            if (!items.length) return;
+
+            // DOWN
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                stateIndex = Math.min(items.length - 1, stateIndex + 1);
+            }
+
+            // UP
+            if (e.key === "ArrowUp") {
+                e.preventDefault();
+                stateIndex = Math.max(0, stateIndex - 1);
+            }
+
+            // ENTER
+            if (e.key === "Enter") {
+                e.preventDefault();
+
+                if (stateIndex >= 0) {
+                    items.eq(stateIndex).click();
+                    return;
+                }
+
+                // 🔥 NO selection → just close & move next
+                $("#stateBox").hide();
+
+                setTimeout(() => {
+                    const el = $("#city_input")[0];
+                    if (!el) return;
+
+                    el.focus();
+                    el.setSelectionRange(0, 0);
+                }, 0);
+
+                return;
+            }
+
+            // HIGHLIGHT
+            items.removeClass("active");
+            if (stateIndex >= 0) {
+                const active = items.eq(stateIndex);
+                active.addClass("active");
+
+                active[0].scrollIntoView({
+                    block: "nearest"
+                });
+            }
+        });
+
+
+        // SELECT STATE
+        $(document).on("click", "#stateBox .dd-item", function() {
+
+            const state = $(this).text();
+
+            $("#state_input").val(state);
+            $("#stateBox").hide();
+
+            loadCities(state);
+
+            setTimeout(() => {
+                const el = $("#city_input")[0];
+                if (!el) return;
+
+                el.focus();
+                el.setSelectionRange(0, 0); // 🔥 force cursor to START
+            }, 0);
+
+        });
+
+        // HIDE ON OUTSIDE CLICK
+        $(document).on("click", function(e) {
+            if (!$(e.target).closest("#state_input, #stateBox").length) {
+                $("#stateBox").hide();
+            }
+        });
+        // HIDE ON BLUR
+        $("#state_input").on("blur", function() {
+            setTimeout(() => {
+                $("#stateBox").hide();
+            }, 150);
+        });
+
+        $("#city_input").on("blur", function() {
+            setTimeout(() => {
+                $("#cityBox").hide();
+            }, 150);
+        });
+    </script>
+
+
+    <script>
+        function renderCities(filter = "") {
+
+            const box = $("#cityBox");
+
+            box.empty();
+
+            cityIndex = -1;
+
+            const matches = cityList.filter(c => {
+
+                let cityName =
+                    typeof c === "string" ?
+                    c :
+                    c.name;
+
+                return cityName.toLowerCase()
+                    .includes(filter.toLowerCase());
+            });
+
+            if (!matches.length) {
+                box.hide();
+                return;
+            }
+
+            matches.forEach((c, i) => {
+
+                let cityName =
+                    typeof c === "string" ?
+                    c :
+                    c.name;
+
+                box.append(`
+            <div class="dd-item"
+                 data-city="${cityName}">
+                ${cityName}
+            </div>
+        `);
+
+            });
+
+            box.show();
+        }
+
+        $("#city_input").on("focus", function(e) {
+            e.stopImmediatePropagation();
+
+            if (cityList.length) {
+                cityIndex = 0;
+                renderCities("");
+            }
+        });
+
+
+        let cityIndex = -1;
+        let cityList = [];
+
+        function loadCities(state, selectedCity = "") {
+
+            $.get(
+                "/get-cities?state=" + encodeURIComponent(state),
+
+                function(data) {
+
+                    console.log("Cities:", data);
+
+                    cityList = data || [];
+
+                    renderCities("");
+
+                    $("#city_input").val(selectedCity);
+                }
+            );
+        }
+
+
+        $("#city_input").on("input", function() {
+            renderCities(this.value);
+        });
+
+
+        $("#city_input").on("keydown", function(e) {
+
+            if (
+                e.key === "ArrowDown" ||
+                e.key === "ArrowUp" ||
+                e.key === "Enter"
+            ) {
+                e.stopPropagation();
+            }
+
+            const items = $("#cityBox .dd-item");
+
+            // 🔥 DOWN
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+
+                if (!items.length) return;
+
+                cityIndex = Math.min(items.length - 1, cityIndex + 1);
+            }
+
+            // 🔥 UP
+            if (e.key === "ArrowUp") {
+                e.preventDefault();
+
+                if (!items.length) return;
+
+                cityIndex = Math.max(0, cityIndex - 1);
+            }
+
+            // 🔥 ENTER
+            if (e.key === "Enter") {
+
+                e.preventDefault();
+
+                const items = $("#cityBox .dd-item");
+
+                if (items.length && cityIndex >= 0) {
+                    const selectedText = $(items[cityIndex]).text().trim();
+                    $("#city_input").val(selectedText);
+                }
+
+                // ← always close and move next, whether selected or not
+                $("#cityBox").hide();
+
+                setTimeout(() => {
+                    $("#pincode").focus();
+                    $("#pincode")[0]?.setSelectionRange(0, 0);
+                }, 0);
+            }
+
+            // 🔥 Highlight (only if items exist)
+            if (items.length) {
+                items.removeClass("active");
+
+                if (cityIndex >= 0) {
+                    const active = items.eq(cityIndex);
+                    active.addClass("active");
+                    active[0].scrollIntoView({
+                        block: "nearest"
+                    });
+                }
+            }
+        });
+
+
+        $(document).on("click", "#cityBox .dd-item", function() {
+
+            const index = $(this).data("index");
+
+            const city = cityList[index];
+
+            $("#city_input").val(
+                typeof city === "string" ?
+                city :
+                city.name
+            );
+            $("#cityBox").hide();
+
+            setTimeout(() => {
+                const el = $("#pincode")[0];
+                if (!el) return;
+
+                el.focus();
+                el.setSelectionRange(0, 0); // 🔥 force cursor to START
+            }, 0);
+
+        });
+    </script>
+
+
+    <script>
+        $('#addLedgerModal').on('hidden.bs.modal', function() {
+
+            const modal = $(this);
+
+            // Clear all inputs & textareas
+            modal.find('input[type="text"], input[type="number"], textarea').val('');
+
+            // Clear selects (state / city / category / group)
+            modal.find('select').prop('selectedIndex', 0);
+
+            // Clear custom dropdown boxes
+            $("#stateBox").hide().empty();
+
+            // Reset indexes
+            stateIndex = -1;
+            cityIndex = -1;
+
+            // Remove validation states
+            modal.find('.is-invalid, .is-valid').removeClass('is-invalid is-valid');
+
+            // Re-focus first field when reopened
+            setTimeout(() => {
+                const el = $("#ledger_name")[0];
+                if (!el) return;
+
+                el.focus();
+                el.setSelectionRange(0, 0); // 🔥 force cursor to START
+            }, 0);
+        });
+    </script>
+    <script>
+        $(document).on(
+            "keydown",
+            "#addPartModal input, #addPartModal select, #savePartBtn",
+            function(e) {
+
+                if (!$("#addPartModal").hasClass("show")) return;
+
+                const fields = $("#addPartModal input:not([type=hidden]), #addPartModal select, #savePartBtn");
+                const index = fields.index(this);
+
+                // ---------- SELECT (UNIT) ----------
+                if (this.tagName === "SELECT") {
+
+                    if (e.key === " " || e.key === "ArrowDown") return;
+
+                    if (e.key === "ArrowUp" || e.key === "ArrowDown") return;
+
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        fields.eq(index + 1).focus();
+                        return;
+                    }
+                }
+
+                // ---------- ENTER ----------
+                if (e.key === "Enter") {
+                    e.preventDefault();
+
+                    // SAVE
+                    if (this.id === "savePartBtn") {
+                        $("#savePartBtn").trigger("click");
+                        return;
+                    }
+
+                    if (index < fields.length - 1) {
+                        fields.eq(index + 1).focus();
+                    } else {
+                        $("#savePartBtn").focus().trigger("click");
+                    }
+                }
+
+                // ---------- ARROWS ----------
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+
+                    if (index < fields.length - 1) {
+                        const el = fields.eq(index + 1)[0];
+                        if (el) {
+                            el.focus();
+                            if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") {
+                                el.setSelectionRange(0, 0); // 🔥 cursor at START
+                            }
+                        }
+                    }
+                }
+
+                if (e.key === "ArrowUp") {
+                    e.preventDefault();
+
+                    if (index > 0) {
+                        const el = fields.eq(index - 1)[0];
+                        if (el) {
+                            el.focus();
+                            if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") {
+                                el.setSelectionRange(0, 0); // 🔥 cursor at START
+                            }
+                        }
+                    }
+                }
+            });
+    </script>
+    <script>
+        $(document).on(
+            "keydown",
+            "#addPartModal input, #addPartModal select, #savePartBtn",
+            function(e) {
+
+                if (!$("#addPartModal").hasClass("show")) return;
+                if (e.key !== "Backspace") return;
+
+                const el = this; // 🔥 ADD THIS LINE
+
+
+                const fields = $("#addPartModal input:not([type=hidden]), #addPartModal select, #savePartBtn");
+                const index = fields.index(this);
+
+                // Save button → go to last field
+                if (this.id === "savePartBtn") {
+                    e.preventDefault();
+                    fields.eq(fields.length - 2).focus(); // last input
+                    return;
+                }
+
+                // INPUT / SELECT
+                const value =
+                    this.tagName === "SELECT" ?
+                    this.value :
+                    $(this).val();
+
+                // If field has value → normal backspace
+                // If field has value AND cursor is not at position 0 → normal delete
+                if (value && value.length > 0 && el.selectionStart > 0) {
+                    return;
+                }
+
+                // First field → do nothing
+                if (index <= 0) return;
+
+                // Move to previous field
+                e.preventDefault();
+                const prev = fields.eq(index - 1)[0];
+                if (prev) {
+                    prev.focus();
+
+                    if (prev.tagName === "INPUT" || prev.tagName === "TEXTAREA") {
+                        prev.setSelectionRange(0, 0); // 🔥 cursor at START
+                    }
+                }
+            });
+    </script>
+
+    <script>
+        let LEDGER_EDIT_MODE = false;
+        let EDIT_LEDGER_ID = null;
+
+
+        function openLedgerEdit(ledgerId) {
+
+            console.log("Ledger ID received:", ledgerId);
+
+            if (!ledgerId) return;
+
+            // mark edit mode
+            LEDGER_EDIT_MODE = true;
+            EDIT_LEDGER_ID = ledgerId;
+
+            // close any open search boxes
+            $("#ledgerSearchBox, #partSearchBox").hide();
+
+            // fetch ledger data
+            $.get(`/ledgers/${ledgerId}/json`, function(data) {
+
+
+                    // fill modal fields
+                    $("#ledger_name").val(data.name);
+                    $("#ledger_mobile").val(data.mobile_no);
+                    $("#category_input").val(data.category);
+                    $("#group_input").val(data.group_name);
+                    $('input[name="address"]').val(data.address);
+                    $("#state_input").val(data.state);
+                    loadCities(data.state, data.city);
+                    $("#pincode").val(data.pincode);
+                    $('input[name="pan_it_no"]').val(data.pan_it_no);
+                    $('input[name="gstin_uin"]').val(data.gstin_uin);
+
+                    // switch UI to edit mode
+                    $("#addLedgerModalLabel").text("Edit Ledger");
+                    $("#saveBtnLedger").text("Update Ledger");
+
+                    // open modal
+                    $("#addLedgerModal").modal("show");
+                })
+                .fail(function(xhr) {
+                    console.error(xhr);
+                    alert("Failed to load ledger details");
+                });
+        }
+    </script>
+
+    <script>
+        let lastActiveInput = null;
+        let returnFocusTarget = null;
+
+
+        $(document).on("focus", "input, select, textarea", function() {
+            lastActiveInput = this;
+
+        });
+
+        // part
+        let partReturnContext = {
+            input: null,
+            row: null,
+        };
+    </script>
+
+    <script>
+        /* ---------- CONFIG ---------- */
+        $.ajaxSetup({
+            headers: {
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+            }
+        });
+
+        let activeInput = null;
+        let typeTimer;
+        const TYPE_DELAY = 150;
+
+        let searchResults = [];
+        let searchIndex = -1;
+        let typedBeforeNav = "";
+
+
+        let ledSearch = [];
+        let ledIndex = -1;
+        let activeLedgerInput = null;
+
+        $(document).on("input", ".ledger_input", function() {
+            activeLedgerInput = $(this);
+            let q = $(this).val().trim();
+
+            if (q.length < 1) {
+                $("#ledgerSearchBox").hide();
+                return;
+            }
+
+            $.post("{{ route('sales.ledger.search') }}", {
+                q
+            }, function(res) {
+
+                ledSearch = res;
+                ledIndex = 0;
+
+                let html = `
+                <div class="ledger-header" style="color: goldenrod; background: #2A3439; padding: 5px 0px;">
+                    <strong style="padding: 5px 10px;">Ledger List</strong>
+                </div>
+                `;
+                res.forEach((l, i) => {
+                    html += `
+                    <div class="ledger-row d-flex justify-content-between align-items-center"
+                        data-index="${i}"
+                        data-id="${l.id}"
+                        data-name="${l.name}"
+                        data-whatsapp="${l.mobile_no ?? ''}"
+                        data-balance="${l.balance ?? ''} cr">
+
+                        <span>
+                            ${l.name} ${l.mobile_no ?? ''}
+                        </span>
+
+                        <a type="button" style="text-decoration: none; display: none"
+                            class="text-secondary edit-ledger-btn"
+                            data-id="${l.id}">
+                            ctrl + enter
+                        </a>
+                    </div>`;
+                });
+
+                const box = $("#ledgerSearchBox");
+
+                const BOX_WIDTH = 360;
+                const TOP_GAP = 8;
+
+                box.html(html).css({
+                    position: "absolute",
+                    top: "-5px",
+                    right: "-50px",
+                    width: "390px",
+                    display: "block",
+                    zIndex: 2000
+                });
+
+                highlightLedger();
+            });
+        });
+
+        $(document).on("mousedown", ".edit-ledger-btn", function(e) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+
+            const ledgerId = $(this).data("id");
+            if (!ledgerId) return;
+
+            $("#ledgerSearchBox").hide();
+            openLedgerEdit(ledgerId);
+        });
+
+
+
+
+
+        $(document).on("keydown", ".ledger_input", function(e) {
+
+            const box = $("#ledgerSearchBox");
+            if (!box.is(":visible")) return;
+
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                ledIndex = Math.min(ledSearch.length - 1, ledIndex + 1);
+                highlightLedger();
+            }
+
+            if (e.key === "ArrowUp") {
+                e.preventDefault();
+                ledIndex = Math.max(0, ledIndex - 1);
+                highlightLedger();
+            }
+
+            // ENTER → select ledger
+            if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                selectLedger();
+            }
+
+            // CTRL + ENTER → edit ledger
+            if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+
+                if (ledIndex < 0 || !ledSearch[ledIndex]) return;
+
+                const ledgerId = ledSearch[ledIndex].id;
+                if (!ledgerId) return;
+
+                $("#ledgerSearchBox").hide();
+                openLedgerEdit(ledgerId);
+            }
+
+
+            if (e.key === "Escape") {
+                box.hide();
+            }
+        });
+
+
+        function highlightLedger() {
+            const rows = $("#ledgerSearchBox .ledger-row");
+
+            if (rows.length === 0) return;
+
+            if (ledIndex < 0) ledIndex = 0;
+            if (ledIndex >= rows.length) ledIndex = rows.length - 1;
+
+            rows.removeClass("active");
+
+            let row = rows.eq(ledIndex);
+            row.addClass("active");
+
+            let box = $("#ledgerSearchBox");
+            let pos = row.position();
+            if (pos) {
+                box.scrollTop(pos.top + box.scrollTop() - 50);
+            }
+        }
+
+        $(document).on("click", ".ledger-row", function(e) {
+            if ($(e.target).closest(".edit-ledger-btn").length) return;
+            ledIndex = $(this).data("index");
+            selectLedger();
+        });
+
+
+
+        function selectLedger() {
+            const row = $("#ledgerSearchBox .ledger-row").eq(ledIndex);
+
+            $("#customer_name")
+                .val(row.data("name"))
+                .attr("data-ledger-id", row.data("id"));
+
+            $("#customer_whatsapp").val(row.data("whatsapp"));
+
+            $("#customer_balance").text(row.data("balance"));
+
+            $("#ledgerSearchBox").hide();
+
+            const el = $("#customer_whatsapp")[0];
+            if (el) {
+                el.focus();
+                el.setSelectionRange(0, 0); // 🔥 cursor at START
+            }
+        }
+
+        $(document).on('input', '.item_name', function() {
+
+            activeInput = $(this);
+            const q = activeInput.val().trim();
+
+            clearTimeout(typeTimer);
+
+            // If empty → just hide
+            if (q.length < 1) {
+                hideSearch();
+                return;
+            }
+
+            // 🔥 IMPORTANT: Always reset id if user edits manually
+            activeInput.data("id", null);
+
+            typeTimer = setTimeout(() => {
+
+                typedBeforeNav = q;
+
+                $.post("{{ route('sales.part.search') }}", {
+                        q: q
+                    })
+                    .done(function(resp) {
+
+                        searchResults = resp || [];
+
+                        if (searchResults.length > 0) {
+                            renderSearchBox(activeInput);
+                        } else {
+                            hideSearch();
+                        }
+
+                    })
+                    .fail(function() {
+                        hideSearch();
+                    });
+
+            }, TYPE_DELAY);
+
+        });
+
+        function autoHighlightByTyping() {
+            if (!typedBeforeNav || !searchResults.length) return;
+
+            const q = typedBeforeNav.toLowerCase();
+
+            let foundIndex = searchResults.findIndex(p => {
+                const text = `${p.part_no ?? ''} ${p.part_name ?? ''}`.toLowerCase();
+                return text.includes(q);
+            });
+
+            if (foundIndex !== -1) {
+                searchIndex = foundIndex;
+                highlightSearch();
+            }
+        }
+
+
+        function renderSearchBox(inputEl) {
+            const box = $('#partSearchBox');
+            if (!searchResults.length) {
+                hideSearch();
+                return;
+            }
+
+            let html = `
+                        <div class="ledger-header" style="color: goldenrod; background: #2A3439; padding: 5px 0px;">
+                            <strong style="padding: 5px 10px;">Part List</strong>
+                        </div>
+                    `;
+
+            const q = typedBeforeNav || "";
+
+            html += searchResults.map((p, i) => {
+
+                const leftText = `${p.part_no} ${p.part_name}`;
+                const highlightedText = highlightMatch(leftText, q);
+
+                return `
+                        <div class="sr-item d-flex justify-content-between align-items-center"
+                            data-index="${i}"
+                            data-id="${p.id}"
+                            data-name="${p.part_name}"
+                            data-price="${p.price}"
+                            data-part-no="${p.part_no}"
+                            data-hs-code="${p.hs_code}"
+                            data-gst="${p.gst_percent}">
+
+                            <span>${highlightedText}</span>
+
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-end" style="min-width:70px; font-weight:600;">
+                                    ${Number(p.stock ?? 0).toFixed(0)} Nos
+                                </span>
+
+                                <a type="button" style="text-decoration: none; display: none;"
+                            class="text-secondary edit-part-btn"
+                                    data-id="${p.id}">
+                                    ctrl + enter
+                                </a>
+                            </div>
+                        </div>
+                    `;
+
+            }).join("");
+
+
+
+            const BOX_WIDTH = 360;
+            const TOP_GAP = 8;
+
+            box.html(html).css({
+                position: "absolute",
+                top: "-5px",
+                right: "-50px",
+                width: "390px",
+                display: "block",
+                zIndex: 2000
+            });
+
+            searchIndex = 0;
+            highlightSearch();
+            autoHighlightByTyping();
+
+        }
+
+        function highlightMatch(text, query) {
+            if (!query) return text;
+
+            const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const regex = new RegExp(`(${escaped})`, "ig");
+
+            return text.replace(regex, `<span class="match">$1</span>`);
+        }
+
+
+        function highlightSearch() {
+            const items = $('#partSearchBox .sr-item');
+            items.removeClass('active');
+
+            if (searchIndex >= 0 && items.length > 0) {
+                const sel = items.eq(searchIndex);
+                sel.addClass('active');
+
+                sel[0].scrollIntoView({
+                    block: "nearest",
+                    behavior: "smooth"
+                });
+            }
+        }
+
+
+        let PART_EDIT_MODE = false;
+        let EDIT_PART_ID = null;
+
+        $(document).on("mousedown", ".edit-part-btn", function(e) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+
+            const partId = $(this).data("id");
+            if (!partId) return;
+
+            // 🔥 SAVE CURRENT ROW CONTEXT
+            const active = document.activeElement;
+            if (active && $(active).closest(".item-row").length) {
+                const tr = $(active).closest(".item-row")[0];
+                partReturnContext.input = tr.querySelector(".item_name");
+                partReturnContext.row = tr;
+            }
+
+            $("#partSearchBox, #ledgerSearchBox").hide();
+            openPartEdit(partId);
+        });
+
+
+        let CURRENT_STOCK_DISPLAY = 0;
+
+        function loadOpeningStock(partId, storeId) {
+            if (!partId || !storeId) {
+                $("#opening_stock").val('');
+                CURRENT_STOCK_DISPLAY = 0;
+                $("#currentStockDisplay").text('0');
+                return;
+            }
+
+            $.ajax({
+                url: `/transaction/parts/${partId}/stock/${storeId}`,
+                method: "GET",
+                dataType: "json",
+                success: function(data) {
+                    CURRENT_STOCK_DISPLAY = data.quantity ?? 0;
+                    $("#opening_stock").val('');
+                    $("#currentStockDisplay").text(CURRENT_STOCK_DISPLAY);
+                },
+                error: function() {
+                    CURRENT_STOCK_DISPLAY = 0;
+                    $("#opening_stock").val('');
+                    $("#currentStockDisplay").text('0');
+                }
+            });
+        }
+
+        $("#opening_store_id").on("change", function() {
+            if (PART_EDIT_MODE && EDIT_PART_ID) {
+                loadOpeningStock(EDIT_PART_ID, $(this).val());
+            }
+        });
+
+
+        function openPartEdit(partId) {
+
+            PART_EDIT_MODE = true;
+            EDIT_PART_ID = partId;
+
+            window.__PART_EDIT_LOCK = true;
+
+
+            $.ajax({
+                url: `/parts-list/${partId}/json`,
+                method: "GET",
+                dataType: "json",
+
+                success: function(data) {
+
+                    console.log("Updated Part:", data);
+
+                    // MATCH CONTROLLER JSON KEYS
+                    $("#size").val(data.brand_name);
+                    $("#number").val(data.part_number);
+                    $('input[name="part_name"]').val(data.part_name);
+
+                    const unitMap = {
+                        1: 'PCS',
+                        2: 'MTR',
+                        3: 'LTR'
+                    };
+
+                    $("#unit_input").val(unitMap[data.part_unit]);
+
+                    $('input[name="base_price"]').val(data.base_price);
+                    $('input[name="cost_price"]').val(data.cost_price);
+                    $('input[name="selling_price"]').val(data.selling_price);
+                    $('input[name="mrp"]').val(data.mrp);
+
+                    $('input[name="hsn_code"]').val(data.hsn_code);
+                    $('input[name="gst_details"]').val(data.gst_percent);
+                    $('input[name="shelf_no"]').val(data.shelf_no);
+                    $('input[name="stock"]').val(data.min_stock);
+
+                    $("#addPartModalLabel").text("Edit Part");
+                    $("#savePartBtn").text("Update");
+
+                    $("#addPartModal").modal("show");
+
+                    const storeId = $("#opening_store_id").val();
+                    if (storeId) {
+                        loadOpeningStock(partId, storeId);
+                    } else {
+                        $("#opening_stock").val('');
+                        $("#opening_stock_old").val('');
+                    }
+
+                },
+
+
+                error: function(xhr) {
+                    console.error(xhr.responseText);
+                    alert("Failed to load part details");
+                }
+            });
+        }
+
+
+
+
+        $(document).on('keydown', '.item_name', function(e) {
+            const box = $('#partSearchBox');
+            if (!box.is(':visible')) return;
+
+            // UP
+            if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (searchResults.length === 0) return;
+                searchIndex = Math.max(0, searchIndex - 1);
+                highlightSearch();
+                return;
+            }
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (searchResults.length === 0) return;
+                searchIndex = Math.min(searchResults.length - 1, searchIndex + 1);
+                highlightSearch();
+                return;
+            }
+
+            if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                if (searchResults.length === 0) {
+                    hideSearch();
+                    return;
+                }
+                selectHighlighted();
+                return;
+            }
+
+            if (e.key === 'F4') {
+                e.preventDefault();
+                hideSearch();
+                activeInput.val(typedBeforeNav);
+                return;
+            }
+        });
+
+        $(document).on('click', '#partSearchBox .sr-item', function() {
+            const idx = $(this).data('index');
+            searchIndex = idx;
+            selectHighlighted();
+        });
+
+        function selectHighlighted() {
+
+            if (searchIndex < 0 || !searchResults[searchIndex]) return;
+
+            const item = searchResults[searchIndex];
+            const tr = activeInput.closest('tr');
+
+            const customerId = $("#customer_name").attr("data-ledger-id");
+
+            tr.find('.item_name')
+                .val(`${item.part_no} ${item.part_name}`)
+                .data('id', item.id)
+                .data('name', item.part_name)
+                .data('part-no', item.part_no)
+                .data('hs-code', item.hs_code)
+                .data('gst', item.gst_percent);
+
+            if (item.price && parseFloat(item.price) > 0) {
+                tr.find('.rate').val(item.price);
+            } else {
+                tr.find('.rate').val("");
+            }
+
+            tr.find('.type').val(item.type || '');
+
+
+            const stock = Number(item.stock ?? 0);
+            const minQty = Number(item.min_quantity ?? 0);
+
+            if (stock <= minQty) {
+                alert(
+                    `⚠️ LOW STOCK WARNING\n\n` +
+                    `Part: ${item.part_no}\n` +
+                    `Current Stock: ${stock}\n` +
+                    `Minimum Stock Warning: ${minQty}`
+                );
+            }
+
+            $("#sellingPriceDisplay").text("₹ " + Number(item.price).toFixed(2));
+
+            $("#mrpDisplay").text("₹ " + Number(item.mrp || 0).toFixed(2));
+
+
+            if (customerId) {
+                $.post("{{ route('sales.last.rate') }}", {
+                    customer_id: customerId,
+                    part_id: item.id
+                }, function(res) {
+
+                    if (res.rate !== null) {
+                        tr.find('.rate').val(res.rate);
+                    }
+
+                    if (res.discount !== null) {
+                        tr.find('.disc').val(res.discount);
+                    }
+
+                    calculateRow(tr);
+                    calculateTotals();
+                });
+            } else {
+                calculateRow(tr);
+                calculateTotals();
+            }
+
+
+            hideSearch();
+            const el = tr.find('.qty')[0];
+            if (el) {
+                el.focus();
+                el.setSelectionRange(0, 0); // 🔥 cursor at START
+            }
+        }
+
+
+
+        function hideSearch() {
+            $('#partSearchBox').hide().empty();
+            searchResults = [];
+            searchIndex = -1;
+            typedBeforeNav = "";
+        }
+
+        $(document).on('click', function(e) {
+            if (!$(e.target).closest('#partSearchBox, .item_name').length) {
+                hideSearch();
+            }
+        });
+
+        $(document).on('blur', '.item_name', function() {
+            setTimeout(() => {
+                if (!$('#partSearchBox').is(':hover')) hideSearch();
+            }, 150);
+        });
+    </script>
+
+    <script>
+        // CLICK actions
+        document.getElementById("viewSale").addEventListener("click", function() {
+            window.location.href = "/sales/create";
+        });
+
+        document.getElementById("viewPurchase").addEventListener("click", function() {
+            window.location.href = "/purchases/create";
+        });
+
+        // KEYBOARD shortcuts
+        document.addEventListener("keydown", function(e) {
+
+            if (e.key === "F8") {
+                e.preventDefault();
+                window.location.href = "/sales/create";
+            }
+
+            if (e.key === "F9") {
+                e.preventDefault();
+                window.location.href = "/purchases/create";
+            }
+
+            if (e.key === "F10") {
+                e.preventDefault();
+                window.location.href = "/payment-voucher";
+            }
+
+            if (e.key === "F11") {
+                e.preventDefault();
+                window.location.href = "/stock-transfer";
+            }
+        });
+    </script>
+
+
+    <style>
+        #partSearchBox {
+            background: #ddd;
+            border: 1px solid #c7c7c7;
+            border-radius: 4px;
+            min-height: 475px;
+            max-height: 520px;
+            overflow-y: auto;
+            display: none;
+            z-index: 3000;
+            margin-right: 50px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        #partSearchBox .match {
+            color: goldenrod;
+            font-weight: 700;
+        }
+
+
+        #partSearchBox .sr-item {
+            padding: 8px;
+            cursor: pointer;
+        }
+
+        #partSearchBox .sr-item.active,
+        #partSearchBox .sr-item:hover {
+            background: #133e83 !important;
+            color: #ddd;
+        }
+    </style>
+
+    <script>
+        $(document).on("input", ".qty, .rate, .disc", function() {
+            let tr = $(this).closest("tr");
+            calculateRow(tr);
+            calculateTotals();
+        });
+
+        $(document).on("input change", "#cash_discount, #apply_gst", function() {
+            calculateTotals();
+        });
+
+        $(document).on("blur", ".disc", function() {
+            let val = $(this).val().replace("%", "").trim();
+
+            if (val === "") return;
+
+            let num = parseFloat(val);
+            if (!isNaN(num)) {
+                $(this).val(num + "%");
+            }
+        });
+
+        $(document).on("focus", ".disc", function() {
+            let val = $(this).val().replace("%", "");
+            $(this).val(val);
+        });
+
+        function calculateRow(tr) {
+            let qty = parseFloat(tr.find('.qty').val()) || 0;
+            let rate = parseFloat(tr.find('.rate').val()) || 0;
+
+            let discRaw = tr.find('.disc').val();
+            let disc = parseFloat((discRaw || "").replace("%", "")) || 0;
+
+            let amount = qty * rate;
+            if (disc) amount = amount - (amount * disc / 100);
+
+            tr.find('.amount').val(amount.toFixed(2));
+        }
+
+        function calculateTotals() {
+
+            let subtotal = 0;
+            let totalGst = 0;
+
+            $("#itemsBody .item-row").each(function() {
+
+                let amount = parseFloat($(this).find('.amount').val()) || 0;
+                subtotal += amount;
+
+                let rawGst = parseFloat(
+                    $(this).find('.item_name').data('gst')
+                ) || 0;
+
+                let gstPercent = rawGst <= 1 ? rawGst * 100 : rawGst;
+
+                if ($("#apply_gst").is(":checked") && gstPercent > 0) {
+                    totalGst += (amount * gstPercent / 100);
+                }
+            });
+
+            let cashDiscount = parseFloat($("#cash_discount").val()) || 0;
+
+            let grand;
+            if ($("#apply_gst").is(":checked")) {
+                grand = subtotal + totalGst - cashDiscount;
+            } else {
+                grand = subtotal - cashDiscount;
+            }
+
+            if (grand < 0) grand = 0;
+
+            let rounded = Math.round(grand);
+            let roundoff = rounded - grand;
+
+            $("#subtotal").text(subtotal.toFixed(2));
+            if (window.IS_EDIT_MODE && window.EDIT_SALE_DATA) {
+                const cgst = Number(window.EDIT_SALE_DATA.cgst) || 0;
+                const sgst = Number(window.EDIT_SALE_DATA.sgst) || 0;
+                $("#gst_total").text((cgst + sgst).toFixed(2));
+            } else {
+                $("#gst_total").text(totalGst.toFixed(2));
+            }
+
+
+            $("#discount_total").text(cashDiscount.toFixed(2));
+            $("#roundoff_total").text(roundoff.toFixed(2));
+            $("#grand_total").text(rounded.toFixed(2));
+
+            let totalCgst = 0;
+            let totalSgst = 0;
+
+            $("#itemsBody .item-row").each(function() {
+
+                let amount = parseFloat($(this).find('.amount').val()) || 0;
+                subtotal += amount;
+
+                let rawGst = parseFloat(
+                    $(this).find('.item_name').data('gst')
+                ) || 0;
+
+                let gstPercent = rawGst <= 1 ? rawGst * 100 : rawGst;
+
+                if ($("#apply_gst").is(":checked") && gstPercent > 0) {
+
+                    let gstAmt = (amount * gstPercent / 100);
+
+                    totalGst += gstAmt;
+                    totalCgst += gstAmt / 2;
+                    totalSgst += gstAmt / 2;
+                }
+            });
+
+            $("#cgst_total").text(totalCgst.toFixed(2));
+            $("#sgst_total").text(totalSgst.toFixed(2));
+        }
+
+        console.log(
+            window.EDIT_SALE_DATA?.gst,
+            window.EDIT_SALE_DATA?.gst
+        );
+
+        $(document).on("change", "#apply_gst", function() {
+            calculateTotals();
+        });
+
+        if (window.IS_EDIT_MODE && window.EDIT_SALE_DATA) {
+
+            const cgst = parseFloat(window.EDIT_SALE_DATA.cgst) || 0;
+            const sgst = parseFloat(window.EDIT_SALE_DATA.sgst) || 0;
+
+            const gstTotal = cgst + sgst;
+
+            $("#gst_total").text(gstTotal.toFixed(2));
+        }
+    </script>
+
+    <script>
+        function addRow() {
+            $("#itemsBody").append(`
+        <tr class="item-row">
+            <td><input class="table-input item_name keynav" data-id="" data-col="0"></td>
+            <td><input class="table-input qty keynav" " type="text" step="0.001" data-col="1"></td>
+            <td><input class="table-input rate keynav" type="text" step="0.01" data-col="2"></td>
+            <td>
+    <input class="table-input type keynav" type="text" data-col="3" readonly>
+</td>
+            <td><input class="table-input disc keynav" type="text" step="0.01"  data-col="4"></td>
+            <td><input class="table-input amount keynav" readonly data-col="5"></td>
+            <td><button class="del-row" style="border:none;background:red;color:white;padding:2px 6px;cursor:pointer">X</button></td>
+        </tr>
+    `);
+            const el = $("#itemsBody .item-row:last [data-col='0']")[0];
+            if (el) {
+                el.focus();
+                el.setSelectionRange(0, 0); // 🔥 cursor at START
+            }
+        }
+
+        function deleteRow(tr) {
+            let rows = $("#itemsBody .item-row");
+            let rowIndex = rows.index(tr);
+            let col = tr.find(".keynav:focus").data("col") ?? 0;
+
+            tr.remove();
+            calculateTotals();
+
+            let remainingRows = $("#itemsBody .item-row");
+
+            if (remainingRows.length === 0) {
+                addRow();
+
+                const el = $("#itemsBody .item-row:first [data-col='0']")[0];
+                if (el) {
+                    el.focus();
+                    el.setSelectionRange(0, 0); // 🔥 cursor at START
+                }
+
+                return;
+            }
+
+            let target;
+
+            if (rowIndex > 0) {
+                target = $(remainingRows[rowIndex - 1]).find(`[data-col="${col}"]`)[0];
+            } else {
+                target = $(remainingRows[0]).find(`[data-col="${col}"]`)[0];
+            }
+
+            if (target) {
+                target.focus();
+                target.setSelectionRange(0, 0); // 🔥 cursor at START
+            }
+        }
+
+
+        // DELETE USING DELETE KEY
+        $(document).on("keydown", ".keynav", function(e) {
+            if (e.key === "Delete") {
+                e.preventDefault();
+                deleteRow($(this).closest("tr"));
+            }
+        });
+
+        $(document).on("click", ".del-row", function() {
+            deleteRow($(this).closest("tr"));
+        });
+    </script>
+
+    <script>
+        $(document).on("keydown", ".keynav", function(e) {
+
+            if ($("#ledgerSearchBox").is(":visible")) return;
+
+            if ($("#partSearchBox").is(":visible")) return;
+
+            const field = $(this);
+            const col = parseInt(field.data("col"));
+            const tr = field.closest("tr");
+            const rows = $("#itemsBody .item-row");
+            const rowIndex = rows.index(tr);
+            const totalCols = 6;
+
+            if (e.key === "ArrowUp") {
+                e.preventDefault();
+
+                if (rowIndex > 0) {
+                    const el = $(rows[rowIndex - 1])
+                        .find(`[data-col="${col}"]`)[0];
+
+                    if (el) {
+                        el.focus();
+                        el.setSelectionRange(0, 0); // 🔥 cursor at START
+                    }
+                }
+            }
+
+
+
+        });
+    </script>
+
+    <script>
+        (function() {
+
+            const isAdmin = "{{ auth()->user()->user_role }}" === "admin";
+            const storeSelected = "{{ session('store_id') }}";
+
+            if (!isAdmin || storeSelected) return;
+
+            const store = document.getElementById("store_selector");
+            if (!store) return;
+
+            // Force focus initially
+            setTimeout(() => {
+                store.focus();
+            }, 0);
+
+            // Lock focus to store selector
+            document.addEventListener(
+                "focusin",
+                function(e) {
+
+                    if (e.target !== store) {
+                        e.stopImmediatePropagation();
+
+                        setTimeout(() => {
+                            store.focus();
+                        }, 0);
+                    }
+
+                },
+                true
+            );
+
+        })();
+
+
+
+        $(document).on("keydown",
+            ".keynav, #store_selector_input,  #reference_no, #sale_date, #customer_name,#cash_credit,  #cash_discount, #btnSave,    #narration",
+            function(e) {
+
+
+
+                if (e.key === "Backspace") {
+
+                    // Allow normal behavior if search box open
+                    if ($("#partSearchBox").is(":visible")) return;
+
+                    // Do NOT block item_name completely
+                    // Just prevent when typing inside search
+
+                    if ($("#ledgerSearchBox").is(":visible")) return;
+                    if ($("#partSearchBox").is(":visible")) return;
+                    if ($(".modal.show").length) return;
+
+                    const el = this;
+
+                    if (el.id === "btnSave") {
+                        e.preventDefault();
+                        focusAtStart($("#cash_discount")[0]);
+                        return;
+                    }
+
+                    // If focused by mouse → allow normal delete
+                    if (FOCUS_BY_MOUSE) return;
+
+                    // If text selected → allow normal delete
+                    if (el.selectionStart !== el.selectionEnd) return;
+
+                    const value = el.value;
+
+                    // ✅ IMPORTANT FIX:
+                    // If cursor NOT at start → normal backspace
+                    if (value && el.selectionStart > 0) {
+                        return;
+                    }
+
+                    // Only when cursor is at START
+                    // if (el.selectionStart === 0) {
+
+                    //     e.preventDefault();
+
+                    //     const fields = formFields().toArray();
+
+                    //     $("#itemsBody .item-row").each(function() {
+                    //         $(this).find(".keynav").each(function() {
+                    //             fields.push(this);
+                    //         });
+                    //     });
+
+                    //     fields.push(document.querySelector("#cash_discount"));
+                    //     fields.push(document.querySelector("#btnSave"));
+
+                    //     const index = fields.indexOf(el);
+
+                    //     if (index > 0) {
+                    //         focusAtStart(fields[index - 1]);
+                    //     }
+                    // }
+
+                    if (el.selectionStart === 0) {
+
+                        e.preventDefault();
+
+                        // 🔥 If backspacing from item_name (col 0) on an EMPTY row → delete that row first
+                        const $el = $(el);
+                        if ($el.hasClass("item_name") && $el.val().trim() === "") {
+                            const $tr = $el.closest(".item-row");
+                            const $rows = $("#itemsBody .item-row");
+
+                            if ($rows.length > 1) {
+                                const rowIndex = $rows.index($tr);
+                                $tr.remove();
+                                calculateTotals();
+
+                                const $remaining = $("#itemsBody .item-row");
+                                const targetRow = $remaining.eq(Math.max(0, rowIndex - 1));
+                                const target = targetRow.find('[data-col="5"]')[0]; // focus amount of prev row
+                                if (target) {
+                                    target.focus();
+                                    target.setSelectionRange(0, 0);
+                                }
+                                return;
+                            }
+                        }
+
+                        const fields = formFields().toArray();
+
+                        $("#itemsBody .item-row").each(function() {
+                            $(this).find(".keynav").each(function() {
+                                fields.push(this);
+                            });
+                        });
+
+                        fields.push(document.querySelector("#cash_discount"));
+                        fields.push(document.querySelector("#btnSave"));
+
+                        const index = fields.indexOf(el);
+
+                        if (index > 0) {
+                            focusAtStart(fields[index - 1]);
+                        }
+                    }
+
+                    return;
+                }
+
+                // ================= END BACKSPACE =================
+
+
+
+
+                if ($("#ledgerSearchBox").is(":visible") && $(this).attr("id") === "customer_name") {
+                    return;
+                }
+
+                if ($("#partSearchBox").is(":visible") && $(this).hasClass("item_name")) return;
+
+                const input = $(this);
+                const col = input.data("col");
+                const isGrid = col !== undefined;
+                const tr = input.closest("tr");
+                const rows = $("#itemsBody .item-row");
+                const rowIndex = rows.index(tr);
+                const totalCols = 6;
+
+
+                if (e.key === "ArrowUp") {
+                    e.preventDefault();
+
+                    if (isGrid) {
+
+                        let target;
+
+                        if (rowIndex > 0) {
+                            target = $(rows[rowIndex - 1])
+                                .find(`[data-col="${col}"]`)[0];
+                        } else {
+                            target = $("#narration")[0];
+                        }
+
+                        if (target) {
+                            target.focus();
+
+                            if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") {
+                                target.setSelectionRange(0, 0); // 🔥 cursor at START
+                            }
+                        }
+                    }
+                }
+
+
+
+                if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
+                    e.preventDefault();
+
+                    if ($("#partSearchBox").is(":visible") && $(this).hasClass("item_name")) return;
+
+                    if (!isGrid) {
+
+                        if (this.id === "cash_discount") {
+                            focusAtStart($("#btnSave")[0]);
+                            return;
+                        }
+
+                        const fields = formFields();
+                        const idx = fields.index(this);
+
+                        if (idx < fields.length - 1) {
+                            focusAtStart(fields.eq(idx + 1)[0]);
+                        } else {
+                            focusAtStart(
+                                $("#itemsBody .item-row:first [data-col='0']")[0]
+                            );
+                        }
+                    } else {
+
+                        const rows = $("#itemsBody .item-row");
+                        const rowIndex = rows.index(tr);
+                        const isLastRow = rowIndex === rows.length - 1;
+
+                        const itemInput = tr.find(".item_name");
+                        const partId = itemInput.data("id");
+                        const typedText = itemInput.val().trim();
+
+                        if (
+                            isLastRow &&
+                            col === 0 &&
+                            !partId &&
+                            typedText === ""
+                        ) {
+                            tr.remove();
+
+                            if ($("#itemsBody .item-row").length === 0) {
+                                addRow();
+                            }
+
+                            calculateTotals();
+
+                            focusAtStart($("#cash_discount")[0]);
+                            return;
+                        }
+
+
+                        if ($(this).hasClass("item_name")) {
+
+                            if (typedText === "") {
+                                focusAtStart(itemInput[0]);
+                                return;
+                            }
+
+                            // Manual entry allowed
+                            if (!partId && typedText !== "") {
+                                itemInput.data("id", null);
+                            }
+                        }
+
+                        if (col < totalCols - 1) {
+
+                            focusAtStart(
+                                tr.find(`[data-col="${col + 1}"]`)[0]
+                            );
+
+                        } else {
+
+                            addRow();
+
+                            focusAtStart(
+                                $("#itemsBody .item-row:last [data-col='0']")[0]
+                            );
+                        }
+                    }
+                }
+
+            });
+
+        function formFields() {
+            return $(
+                "#store_selector_input, #reference_no, #sale_date, #customer_name, #customer_whatsapp, #cash_credit_input"
+            );
+        }
+    </script>
+
+    <script>
+        $(document).on("keydown", "#cash_credit", function(e) {
+
+            const select = this;
+            const options = select.options;
+            let index = select.selectedIndex;
+
+            // 🔽 OPEN + MOVE DOWN
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                index = Math.min(options.length - 1, index + 1);
+                select.selectedIndex = index;
+                return;
+            }
+
+            // 🔼 MOVE UP
+            if (e.key === "ArrowUp") {
+                e.preventDefault();
+                index = Math.max(0, index - 1);
+                select.selectedIndex = index;
+                return;
+            }
+
+            // ✅ CONFIRM & GO TO ITEMS
+            if (e.key === "Enter") {
+                e.preventDefault();
+
+                setTimeout(() => {
+                    focusAtStart(
+                        $("#itemsBody .item-row:first .item_name")[0]
+                    );
+                }, 0);
+
+                return;
+            }
+
+            // ⛔ BLOCK SPACE opening browser dropdown
+            if (e.key === " ") {
+                e.preventDefault();
+            }
+        });
+    </script>
+
+
+    <script>
+        function saveSale() {
+
+            let items = [];
+
+            $("#itemsBody .item-row").each(function() {
+
+                const itemName = $(this).find(".item_name").val().trim();
+                if (itemName === "") return;
+
+                items.push({
+                    part_id: $(this).find(".item_name").data("id") ?? null,
+                    part_name: $(this).find(".item_name").data("name") || itemName,
+                    part_no: $(this).find(".item_name").data("part-no") || null,
+                    hs_code: $(this).find(".item_name").data("hs-code") || null,
+                    qty: $(this).find(".qty").val(),
+                    rate: $(this).find(".rate").val(),
+                    type: $(this).find('.type').val(),
+                    disc_percent: parseFloat($(this).find(".disc").val()) || 0,
+                    line_total: parseFloat($(this).find(".amount").val()) || 0
+                });
+            });
+
+            if (items.length === 0) {
+                alert("Add at least one item");
+                return;
+            }
+
+            let payload = {
+                customer_id: $("#customer_name").attr("data-ledger-id") || null,
+                customer_name: $("#customer_name").val(),
+                sale_date: $("#sale_date").val(),
+                reference_no: $("#reference_no").val(),
+                narration: $("#narration").val(),
+                cash_credit: $("#cash_credit").val(),
+                cash_discount: parseFloat($("#cash_discount").val()) || 0,
+                apply_gst: $("#apply_gst").is(":checked") ? 1 : 0,
+                grand_total: parseFloat($("#grand_total").text()) || 0,
+                auto_create_payment_voucher: $("#cash_credit").val() === "cash" ? 1 : 0,
+                items: items
+            };
+
+            $.ajax({
+                url: window.IS_EDIT_MODE ?
+                    `/sales/${window.EDIT_SALE_ID}/update` : "{{ route('sales.save') }}",
+
+                type: "POST",
+                data: payload,
+
+                success: function(res) {
+
+                    if (!res.success) {
+                        alert(res.message || "Save failed");
+                        return;
+                    }
+
+                    /* ---------- SUCCESS MODAL ---------- */
+                    $("#modalInvoiceNo").text(res.invoice_no);
+                    $("#btnPreview").data("id", res.sale_id);
+                    $("#btnPrint").data("id", res.sale_id);
+                    $("#btnWhatsApp").data("id", res.sale_id);
+
+                    new bootstrap.Modal(
+                        document.getElementById("saleSuccessModal")
+                    ).show();
+
+                    /* ---------- RESET FORM (NO RELOAD) ---------- */
+
+                    // reference & discounts
+                    $("#reference_no").val("");
+                    $("#cash_discount").val(0);
+                    $("#apply_gst").prop("checked", false);
+
+                    // customer
+                    $("#customer_name").val("").removeAttr("data-ledger-id");
+                    $("#customer_whatsapp").val("");
+                    $("#customer_balance").text("0.00 Dr");
+
+                    // items table (fresh row)
+                    $("#itemsBody").html(`
+                <tr class="item-row">
+                    <td><input class="table-input item_name keynav" data-id="" data-col="0"></td>
+                    <td><input class="table-input qty keynav" type="text" data-col="1"></td>
+                    <td><input class="table-input rate keynav" type="text" data-col="2"></td>
+                    <td><input class="table-input type keynav" type="text" data-col="3"></td>
+                    <td><input class="table-input disc keynav" type="text" data-col="4"></td>
+                    <td><input class="table-input amount keynav" readonly data-col="5"></td>
+                    <td>
+                        <button class="del-row"
+                            style="border:none;background:red;color:white;padding:2px 6px;cursor:pointer">
+                            X
+                        </button>
+                    </td>
+                </tr>
+            `);
+
+                    // totals
+                    $("#subtotal, #gst_total, #discount_total, #roundoff_total").text("0.00");
+                    $("#grand_total").text("0.00");
+
+                    // next invoice number
+                    if (window.IS_EDIT_MODE) return;
+                    $.get("{{ route('sales.next.invoice') }}", function(res) {
+                        $("#invoice_no").val(res.invoice_no);
+                    });
+
+                    // focus (Tally style)
+                    focusAtStart($("#customer_name")[0]);
+                },
+
+                error: function(err) {
+                    console.error(err);
+                    alert("ERROR ▶ " + (err.responseJSON?.message || "Something went wrong"));
+                }
+            });
+        }
+
+        $(document).ready(function() {
+
+            // ADD this flag at the top with your other variables
+            let skipReloadOnModalClose = false;
+
+            // UPDATE the hidden.bs.modal handler
+            $("#saleSuccessModal").on("hidden.bs.modal", function() {
+                if (window.IS_EDIT_MODE && !skipReloadOnModalClose) {
+                    location.reload();
+                }
+                skipReloadOnModalClose = false; // reset after each close
+            });
+
+            // UPDATE btnPreview click
+            $(document).on("click", "#btnPreview", function() {
+                let id = $(this).data("id");
+                skipReloadOnModalClose = true; // ← prevent reload
+                bootstrap.Modal.getInstance(document.getElementById("saleSuccessModal"))?.hide();
+                $("#invoicePreviewFrame").attr("src", `/sales/${id}`);
+                new bootstrap.Modal(document.getElementById("invoicePreviewModal")).show();
+            });
+
+            // UPDATE btnPrint click
+            $(document).on("click", "#btnPrint", function() {
+                let id = $(this).data("id");
+                skipReloadOnModalClose = true; // ← prevent reload
+                bootstrap.Modal.getInstance(document.getElementById("saleSuccessModal"))?.hide();
+                $("#invoicePreviewFrame").attr("src", `/sales/${id}`);
+                new bootstrap.Modal(document.getElementById("invoicePreviewModal")).show();
+            });
+
+        });
+
+
+        // PREVIEW
+        // $(document).on("click", "#btnPreview", function() {
+        //     let id = $(this).data("id");
+        //     window.open(`/sales/${id}`, "_blank");
+        // });
+
+        // // PRINT
+        // $(document).on("click", "#btnPrint", function() {
+        //     let id = $(this).data("id");
+        //     window.open(`/sales/${id}?print=1`, "_blank");
+        // });
+
+
+
+        // WHATSAPP
+        $(document).on("click", "#btnWhatsApp", function() {
+            let id = $(this).data("id");
+
+            $.get(`/sales/${id}/whatsapp-url`, function(res) {
+                window.open(res.url, "_blank");
+            });
+        });
+
+
+        $(document).on("click", "#btnSave", function() {
+            saveSale();
+        });
+
+        $(document).on("keydown", "#btnSave", function(e) {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                saveSale();
+            }
+        });
+    </script>
+
+    <script>
+        $(document).ready(function() {
+            if (window.IS_EDIT_MODE) return;
+
+            $.get("{{ route('sales.next.invoice') }}", function(res) {
+                $("#invoice_no").val(res.invoice_no);
+            });
+        });
+    </script>
+
+    <script>
+        $(document).on("keydown", function(e) {
+
+            if (e.key === "F4") {
+                e.preventDefault();
+
+                if ($("#ledgerSearchBox").is(":visible") || $("#partSearchBox").is(":visible")) {
+                    $("#ledgerSearchBox").hide();
+                    $("#partSearchBox").hide();
+                    return;
+                }
+
+                window.location.href = "/sales";
+            }
+
+            // ALT + S → open parts in new tab
+            if (e.altKey && e.key.toLowerCase() === "s") {
+                e.preventDefault();
+                window.open("/parts-available", "_blank");
+            }
+
+        });
+        // function used by both shortcut and click
+        function openPartsPage() {
+            window.open("/parts-available", "_blank");
+        }
+
+        $(document).on("keydown", function(e) {
+
+            if (e.key === "F6") {
+                e.preventDefault();
+
+                if ($("#ledgerSearchBox").is(":visible") || $("#partSearchBox").is(":visible")) {
+                    $("#ledgerSearchBox").hide();
+                    $("#partSearchBox").hide();
+                    return;
+                }
+
+                window.location.href = "/sales/view";
+            }
+
+        });
+
+        function safeRedirect(url) {
+            if ($("#ledgerSearchBox").is(":visible") || $("#partSearchBox").is(":visible")) {
+                $("#ledgerSearchBox").hide();
+                $("#partSearchBox").hide();
+                return;
+            }
+
+            window.location.href = url;
+        }
+
+        // CLICK: Open Add Ledger (same as F1)
+        $(document).on("click", "#addLedgerBtn", function() {
+            $("#addLedgerModal").modal("show");
+        });
+
+        // CLICK: Open Add Part (same as F2)
+        $(document).on("click", "#addPartBtn", function() {
+            $("#addPartModal").modal("show");
+        });
+
+        // CLICK: Save (same as F3)
+        $(document).on("keydown", function(e) {
+            if (e.key === "F3") {
+                e.preventDefault();
+                $("#btnSave").trigger("click");
+            }
+        });
+
+
+
+        $(document).on("click", "#exitBtn", function() {
+            safeRedirect("/sales");
+        });
+
+        $(document).on("click", "#viewModeBtn", function() {
+            safeRedirect("/sales/view");
+        });
+
+        $(document).on("click", "#viewPayment", function() {
+            safeRedirect("/payment-voucher");
+        });
+
+        $(document).on("click", "#viewStock", function() {
+            safeRedirect("/stock-transfer");
+        });
+    </script>
+
+    {{-- js reset --}}
+
+
+
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous">
+    </script>
+
+    <script>
+        // ------------------------------
+        // F1 → Add Ledger
+        // F2 → Add Part
+        // F3 → Save
+        // ALT + C → Context-based modal
+        // ------------------------------
+
+        document.addEventListener("keydown", function(e) {
+
+            // F1 → Add Ledger
+            if (e.key === "F1") {
+                e.preventDefault();
+
+                $("#ledgerSearchBox").hide();
+                $("#partSearchBox").hide();
+
+                // 🔥 FORCE return focus to customer name
+                returnFocusTarget = document.getElementById("customer_name");
+
+                $("#addLedgerModal").modal("show");
+                return;
+            }
+
+
+            // F2 → Add Part
+            if (e.key === "F2") {
+                e.preventDefault();
+
+                $("#ledgerSearchBox").hide();
+                $("#partSearchBox").hide();
+
+                const active = document.activeElement;
+
+                // Detect item grid context
+                if (active && $(active).closest(".item-row").length) {
+                    const tr = $(active).closest(".item-row")[0];
+
+                    partReturnContext.input = tr.querySelector(".item_name");
+                    partReturnContext.row = tr;
+                } else {
+                    partReturnContext.input =
+                        document.querySelector("#itemsBody .item-row:last .item_name");
+                    partReturnContext.row = partReturnContext.input?.closest("tr");
+                }
+
+                returnFocusTarget = partReturnContext.input;
+
+                $("#addPartModal").modal("show");
+                return;
+            }
+
+
+            if (e.altKey && e.key.toLowerCase() === "c") {
+                e.preventDefault();
+
+                let active = document.activeElement;
+
+                if (!active) return;
+
+                // Ledger-related fields
+                if (
+                    active.classList.contains("ledger_input") ||
+                    active.id === "customer_name" ||
+                    active.id === "customer_whatsapp"
+                ) {
+                    $("#addLedgerModal").modal("show");
+                    return;
+                }
+
+                // Item-related fields
+                if (
+                    active.classList.contains("item_name") ||
+                    active.classList.contains("qty") ||
+                    active.classList.contains("rate") ||
+                    active.classList.contains("disc") ||
+                    active.classList.contains("amount")
+                ) {
+                    $("#addPartModal").modal("show");
+                    return;
+                }
+            }
+
+            // Alt + g gst toggle
+            if (e.altKey && e.key.toLowerCase() === "g") {
+                e.preventDefault();
+
+                const gstBox = $("#apply_gst");
+
+                if (gstBox.length === 0) return;
+
+                gstBox.prop("checked", !gstBox.prop("checked")).trigger("change");
+            }
+
+        });
+
+        // Auto-focus when modals open
+        $('#addLedgerModal').on('shown.bs.modal', function() {
+            focusAtStart($('#ledger_name')[0]);
+        });
+
+        $('#addPartModal').on('shown.bs.modal', function() {
+            focusAtStart($('#size')[0]);
+        });
+
+        // ✅ SINGLE source of truth
+        $('#addPartModal').off('shown.bs.modal').on('shown.bs.modal', function() {
+
+            // 🔒 NEVER reset while editing
+            if (window.__PART_EDIT_LOCK === true) {
+                focusAtStart($('#size')[0]);
+                return;
+            }
+
+            const form = $('#partForm');
+            form[0].reset();
+            form.find('.is-invalid').removeClass('is-invalid');
+
+            $('#part_add_suggestions').hide();
+            $('#suggestions-table-body').empty();
+
+            focusAtStart($('#size')[0]);
+        });
+
+        $('#addPartModal').on('hidden.bs.modal', function() {
+
+            PART_EDIT_MODE = false;
+            EDIT_PART_ID = null;
+            window.__PART_EDIT_LOCK = false;
+
+            $("#addPartModalLabel").text("Add New Part");
+            $("#savePartBtn").text("Save");
+        });
+    </script>
+
+    <script>
+        // ledger modal close
+        $('#addLedgerModal').on('hidden.bs.modal', function() {
+
+
+            $("#ledgerSearchBox").hide();
+
+            if (returnFocusTarget) {
+                focusAtStart(returnFocusTarget);
+                returnFocusTarget = null;
+                return;
+            }
+
+            if (lastActiveInput && $(lastActiveInput).is(":visible")) {
+                focusAtStart(lastActiveInput);
+                return;
+            }
+
+            focusAtStart($("#customer_name")[0]);
+        });
+
+
+        // part modal close
+        $('#addPartModal').on('hidden.bs.modal', function() {
+
+            $("#partSearchBox").hide();
+
+            if (returnFocusTarget) {
+                focusAtStart(returnFocusTarget);
+                returnFocusTarget = null;
+
+                partReturnContext = {
+                    input: null,
+                    row: null
+                };
+                return;
+            }
+
+            focusAtStart(
+                $("#itemsBody .item-row:last .item_name")[0]
+            );
+        });
+    </script>
+
+    {{-- part model keyboard navigation --}}
+    <script>
+        $(document).on("keydown", "#addLedgerModal input, #addLedgerModal select", function(e) {
+
+            let inputs = $("#addLedgerModal input, #addLedgerModal select");
+            let index = inputs.index(this);
+
+            // ✅ FORCE: GST → SAVE
+            if (e.key === "Enter" && this.name === "gstin_uin") {
+                e.preventDefault();
+                focusAtStart($("#saveBtnLedger")[0]);
+                return;
+            }
+
+            // ENTER → next field
+            if (e.key === "Enter") {
+                e.preventDefault();
+
+                if (index < inputs.length - 1) {
+                    focusAtStart(inputs.eq(index + 1)[0]);
+                } else {
+                    focusAtStart($("#saveBtnLedger")[0]);
+                }
+            }
+
+            // ARROW DOWN → next field
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                if (index < inputs.length - 1) {
+                    focusAtStart(inputs.eq(index + 1)[0]);
+                }
+            }
+
+            // ARROW UP → previous field
+            if (e.key === "ArrowUp") {
+                e.preventDefault();
+                if (index > 0) {
+                    focusAtStart(inputs.eq(index - 1)[0]);
+                }
+            }
+        });
+
+
+        $(document).on("keydown", function(e) {
+            if (e.key === "Escape") {
+                if ($("#addLedgerModal").hasClass("show")) {
+                    $("#addLedgerModal").modal("hide");
+                }
+            }
+        });
+    </script>
+
+    <script>
+        function closeAllDropdowns() {
+            $("#categoryBox, #groupBox, #stateBox, #cityBox, #unitBox, #brandList, #part_add_suggestions").hide();
+        }
+        $(document).on(
+            "keydown",
+            "#addLedgerModal input, #addLedgerModal select, #saveBtnLedger",
+            function(e) {
+
+                if (!$("#addLedgerModal").hasClass("show")) return;
+                if (e.key !== "Backspace") return;
+
+                const el = this;
+
+                const fields = $("#addLedgerModal input, #addLedgerModal select, #saveBtnLedger");
+                const index = fields.index(this);
+
+                // If on Save button → go back to last field
+                if (this.id === "saveBtnLedger") {
+                    e.preventDefault();
+                    fields.eq(fields.length - 2).focus();
+                    return;
+                }
+
+                const value =
+                    this.tagName === "SELECT" ?
+                    this.value :
+                    $(this).val();
+
+                // If typing inside field (not at start) → normal backspace
+                if (value && value.length > 0 && el.selectionStart > 0) {
+                    return;
+                }
+
+                if (index <= 0) return;
+
+                e.preventDefault();
+
+                const prev = fields.eq(index - 1)[0];
+                if (prev) {
+                    prev.focus();
+
+                    if (prev.tagName === "INPUT" || prev.tagName === "TEXTAREA") {
+                        prev.setSelectionRange(0, 0);
+                    }
+                }
+            }
+        );
+
+        $(document).on("focus", "#addLedgerModal input, #addLedgerModal select", function() {
+            closeAllDropdowns();
+        });
+    </script>
+
+
+    <script>
+        // cursor placement end helper function
+        function focusAtEnd(el) {
+            el.focus();
+
+            if (el.type === "number") {
+                const val = el.value;
+                el.value = "";
+                el.value = val;
+                return;
+            }
+
+            const len = el.value.length;
+            el.setSelectionRange(len, len);
+        }
+    </script>
+
+    <script>
+        // 🔥 STOP ENTER SUBMIT ONLY IN LEDGER MODAL
+        $(document).on("keydown", "#ledgerForm input", function(e) {
+            if (e.key === "Enter") {
+                e.preventDefault(); // ❌ STOP AUTO SAVE
+            }
+        });
+        $("#ledgerForm").on("submit", function(e) {
+
+            // 🔥 PREVENT SUBMIT FROM ENTER (CITY / STATE ISSUE FIX)
+            if (document.activeElement &&
+                (document.activeElement.id === "state_input" ||
+                    document.activeElement.id === "city_input")) {
+                e.preventDefault();
+                return false;
+            }
+
+            e.preventDefault();
+
+            const isEdit = LEDGER_EDIT_MODE && EDIT_LEDGER_ID;
+
+            const url = isEdit ?
+                `/ledgers/${EDIT_LEDGER_ID}` :
+                "{{ route('transaction.ledgers.store') }}";
+
+            let formData = $(this).serialize();
+
+            if (isEdit) {
+                formData += "&_method=PUT";
+            }
+
+            $.ajax({
+                url: url,
+                method: "POST",
+                data: formData,
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+
+                success: function() {
+
+                    const name = $("#ledger_name").val().trim();
+                    $("#addLedgerModal").modal("hide");
+
+                    if (!name) return;
+
+                    $.post("{{ route('sales.ledger.search') }}", {
+                        q: name
+                    }, function(list) {
+
+                        if (!list || !list.length) return;
+
+                        const ledger = list[0];
+
+                        $("#customer_name")
+                            .val(ledger.name)
+                            .attr("data-ledger-id", ledger.id);
+
+                        $("#customer_whatsapp").val(ledger.mobile_no || "");
+                        $("#customer_balance").text(ledger.balance ?? "0.00 Dr");
+
+                        setTimeout(() => {
+                            focusAtStart($("#customer_whatsapp")[0]);
+                        }, 0);
+                    });
+
+                    LEDGER_EDIT_MODE = false;
+                    EDIT_LEDGER_ID = null;
+
+                    $("#addLedgerModalLabel").text("Add New Ledger");
+                    $("#saveBtnLedger").text("Save Ledger");
+                },
+
+                error: function(xhr) {
+                    console.error(xhr);
+                    alert(
+                        xhr.responseJSON?.message ||
+                        JSON.stringify(xhr.responseJSON?.errors) ||
+                        "Ledger save failed"
+                    );
+                }
+            });
+        });
+
+
+        // ctrl + enter
+        document.addEventListener("keydown", function(e) {
+
+            if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+
+                /* ===============================
+                   1️⃣ PART SEARCH BOX ACTIVE
+                =============================== */
+                if ($("#partSearchBox").is(":visible")) {
+
+                    if (searchIndex < 0 || !searchResults[searchIndex]) return;
+
+                    const partId = searchResults[searchIndex].id;
+                    if (!partId) return;
+
+                    // 🔥 SAVE CURRENT ROW CONTEXT (MISSING PIECE)
+                    const active = document.activeElement;
+                    if (active && $(active).closest(".item-row").length) {
+                        const tr = $(active).closest(".item-row")[0];
+                        partReturnContext.input = tr.querySelector(".item_name");
+                        partReturnContext.row = tr;
+                    }
+
+                    $("#partSearchBox").hide();
+                    openPartEdit(partId);
+                    return;
+                }
+
+
+                /* ===============================
+                   2️⃣ LEDGER SEARCH BOX ACTIVE
+                =============================== */
+                if ($("#ledgerSearchBox").is(":visible")) {
+
+                    if (ledIndex < 0 || !ledSearch[ledIndex]) return;
+
+                    const ledgerId = ledSearch[ledIndex].id;
+                    if (!ledgerId) return;
+
+                    $("#ledgerSearchBox").hide();
+                    openLedgerEdit(ledgerId);
+                    return;
+                }
+
+                /* ===============================
+                   3️⃣ FALLBACK → EDIT SELECTED LEDGER
+                =============================== */
+                const ledgerId = $("#supplier_name").attr("data-ledger-id");
+                if (!ledgerId) return;
+
+                openLedgerEdit(ledgerId);
+            }
+
+        });
+    </script>
+
+
+    <script>
+        $("#partForm").on("submit", function(e) {
+            e.preventDefault();
+
+            const isEdit = PART_EDIT_MODE && EDIT_PART_ID;
+
+            const url = isEdit ?
+                `/transaction/parts/update/${EDIT_PART_ID}` :
+                "{{ route('transaction.parts.store') }}";
+
+
+            let formData = $(this).serialize();
+
+            $.ajax({
+                url: url,
+                type: "POST",
+                data: formData,
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+
+                success: function(res) {
+
+                    // Expecting controller to return created part data
+                    // return response()->json(['part' => $part]);
+
+                    const part = res;
+
+                    $("#addPartModal").modal("hide");
+
+                    if (part && partReturnContext.input) {
+
+                        const $input = $(partReturnContext.input);
+                        const $tr = $(partReturnContext.row);
+
+                        // Fill item row
+                        $input
+                            .val(part.part_no + " " + part.part_name)
+                            .data("id", part.id)
+                            .data("name", part.part_name)
+                            .data("part-no", part.part_number)
+                            .data("hs-code", part.hsn_code)
+                            .data("gst", part.gst_percent);
+
+                        // Fill rate
+                        $tr.find(".rate").val(part.selling_price || 0);
+
+                        // ✅ UNIT FIX (ADD THIS)
+                        const unitMap = {
+                            1: 'PCS',
+                            2: 'MTR',
+                            3: 'LTR'
+                        };
+
+                        $tr.find(".type").val(unitMap[part.type]);
+
+                        // Update selling & mrp display
+                        $("#sellingPriceDisplay").text("₹ " + Number(part.selling_price || 0).toFixed(
+                            2));
+                        $("#mrpDisplay").text("₹ " + Number(part.mrp || 0).toFixed(2));
+
+                        calculateRow($tr);
+                        calculateTotals();
+
+                        // Move to qty
+                        setTimeout(() => {
+                            focusAtStart($tr.find(".qty")[0]);
+                        }, 100);
+                    }
+
+                    // Reset edit mode
+                    PART_EDIT_MODE = false;
+                    EDIT_PART_ID = null;
+
+                    $("#addPartModalLabel").text("Add New Part");
+                    $("#savePartBtn").text("Save");
+
+                    // Clear return context
+                    partReturnContext = {
+                        input: null,
+                        row: null
+                    };
+                },
+
+
+                error: function(xhr) {
+                    alert(
+                        xhr.responseJSON?.message ||
+                        JSON.stringify(xhr.responseJSON?.errors) ||
+                        "Part update failed"
+                    );
+                }
+            });
+        });
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const input = document.querySelector('input[name="part_number"]');
+            const suggestionsBox = document.getElementById('part_add_suggestions');
+            const suggestionsTable = document.getElementById('suggestions-table-body');
+
+            input.addEventListener('keyup', function() {
+                const query = this.value;
+
+                if (query.length > 1) {
+                    fetch(`/parts/suggest?query=${encodeURIComponent(query)}`)
+                        .then(res => res.json())
+                        .then(data => {
+                            suggestionsTable.innerHTML = '';
+                            if (data.length) {
+                                data.forEach(part => {
+                                    const row = document.createElement('tr');
+                                    row.innerHTML =
+                                        `<td style="padding: 5px; cursor: pointer;">${part.number}</td>`;
+                                    row.addEventListener('click', () => {
+                                        input.value = part.number;
+                                        suggestionsBox.style.display = 'none';
+                                    });
+                                    suggestionsTable.appendChild(row);
+                                });
+                                suggestionsBox.style.display = 'block';
+                            } else {
+                                suggestionsBox.style.display = 'none';
+                            }
+                        });
+                } else {
+                    suggestionsBox.style.display = 'none';
+                }
+            });
+
+            // Optional: Hide suggestions on click outside
+            document.addEventListener('click', (e) => {
+                if (!suggestionsBox.contains(e.target) && e.target !== input) {
+                    suggestionsBox.style.display = 'none';
+                }
+            });
+            // Hide on blur
+            input.addEventListener('blur', function() {
+                setTimeout(() => {
+                    suggestionsBox.style.display = 'none';
+                }, 150);
+            });
+        });
+    </script>
+
+    <script>
+        $(document).ready(function() {
+
+            let brandIndex = -1;
+
+            function loadBrands(query = "") {
+                $.ajax({
+                    url: "{{ route('get.brand.suggestions') }}",
+                    type: "GET",
+                    data: {
+                        query: query
+                    },
+                    success: function(data) {
+
+                        const box = $("#brandList");
+                        box.empty();
+                        brandIndex = -1;
+
+                        if (!data.length) {
+                            box.hide();
+                            return;
+                        }
+
+                        data.forEach((brand, i) => {
+                            box.append(
+                                `<a href="#" class="list-group-item list-group-item-action brand-item" data-index="${i}">${brand}</a>`
+                            );
+
+                        });
+
+                        box.show();
+                    }
+                });
+            }
+
+            function highlightBrand() {
+                const items = $("#brandList .brand-item");
+                items.removeClass("active");
+
+                if (brandIndex >= 0) {
+                    const active = items.eq(brandIndex);
+                    active.addClass("active");
+                    active[0].scrollIntoView({
+                        block: "nearest"
+                    });
+                }
+            }
+
+            // 🔹 Typing
+            $("#size").on("keyup", function(e) {
+
+                if (["ArrowDown", "ArrowUp", "Enter"].includes(e.key)) return;
+
+                const query = $(this).val();
+                if (query.length > 0) {
+                    loadBrands(query);
+                } else {
+                    $("#brandList").hide();
+                }
+            });
+
+            // 🔹 KEYBOARD CONTROL
+            $("#size").on("keydown", function(e) {
+
+                const box = $("#brandList");
+                if (!box.is(":visible")) return;
+
+                // 🚫 STOP GLOBAL NAVIGATION
+                e.stopImmediatePropagation();
+
+                const items = box.find(".brand-item");
+                if (!items.length) return;
+
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    brandIndex = Math.min(items.length - 1, brandIndex + 1);
+                    highlightBrand();
+                }
+
+                if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    brandIndex = Math.max(0, brandIndex - 1);
+                    highlightBrand();
+                }
+
+                if (e.key === "Enter") {
+                    e.preventDefault();
+
+                    if (brandIndex >= 0) {
+                        $("#size").val(items.eq(brandIndex).text().trim());
+                        box.hide();
+
+                        // move to next field
+                        setTimeout(() => {
+                            focusAtStart($("#number")[0]);
+                        }, 0);
+                    }
+                }
+            });
+
+            // 🔹 Click icon
+            $(".dropdown-icon").on("click", function(e) {
+                e.stopPropagation();
+                loadBrands("");
+            });
+
+            // 🔹 Click select
+            $(document).on("click", ".brand-item", function(e) {
+                e.preventDefault();
+                $("#size").val($(this).text().trim());
+                $("#brandList").hide();
+                focusAtStart($("#number")[0]);
+            });
+
+
+            // 🔹 Click outside close
+            $(document).on("click", function(e) {
+                if (!$(e.target).closest("#size, #brandList, .dropdown-icon").length) {
+                    $("#brandList").hide();
+                }
+            });
+
+            $("#size").on("blur", function() {
+                setTimeout(() => {
+                    $("#brandList").hide();
+                }, 150);
+            });
+        });
+    </script>
+
+    <script>
+        $(document).ready(function() {
+
+            const isAdmin = "{{ auth()->user()->user_role }}" === "admin";
+            const storeSelected = "{{ session('store_id') }}";
+
+            if (!isAdmin) return;
+
+            const $select = $('#store_selector');
+            if (!$select.length) return;
+
+            const options = $select.find('option');
+            let idx = options.prop('selectedIndex') || 0;
+
+            if (!storeSelected) {
+                setTimeout(() => $select.focus(), 100);
+            }
+
+            // Keyboard handling
+            $select.on('keydown', function(e) {
+
+                if (['ArrowUp', 'ArrowDown', 'Tab'].includes(e.key)) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                }
+
+                if (e.key === 'ArrowUp') {
+                    idx = Math.max(1, idx - 1);
+                    highlight();
+                }
+
+                if (e.key === 'ArrowDown') {
+                    idx = Math.min(options.length - 1, idx + 1);
+                    highlight();
+                }
+
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const storeId = options.eq(idx).val();
+                    if (!storeId) return;
+
+                    $.post("{{ route('admin.set.store') }}", {
+                        store_id: storeId,
+                        _token: "{{ csrf_token() }}"
+                    }, () => location.reload());
+                }
+            });
+
+            function highlight() {
+                options.prop('selected', false);
+                options.eq(idx).prop('selected', true);
+            }
+        });
+    </script>
+
+    <script>
+        $(document).ready(function() {
+
+            const isAdmin = "{{ auth()->user()->user_role }}" === "admin";
+            const storeSelected = "{{ session('store_id') }}";
+
+            if (isAdmin && storeSelected) {
+                setTimeout(() => {
+                    focusAtStart($('#store_selector')[0]);
+                }, 150);
+            }
+        });
+    </script>
+
+    <script>
+        $(document).ready(function() {
+
+            const isAdmin = "{{ auth()->user()->user_role }}" === "admin";
+            if (!isAdmin) return;
+
+            const $select = $("#store_selector");
+            if (!$select.length) return;
+
+            let isSubmitting = false;
+
+            // 🔒 ENTER + ARROWS CONTROL
+            $select.on("keydown", function(e) {
+
+                if (["ArrowUp", "ArrowDown"].includes(e.key)) {
+                    e.preventDefault();
+                    return;
+                }
+
+                // 🚫 BLOCK DEFAULT ENTER (THIS STOPS REFRESH)
+                if (e.key === "Enter") {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+
+                    if (isSubmitting) return;
+
+                    const storeId = $(this).val();
+                    if (!storeId) return;
+
+                    isSubmitting = true;
+
+                    $.post("{{ route('admin.set.store') }}", {
+                        store_id: storeId,
+                        _token: "{{ csrf_token() }}"
+                    }).done(() => {
+                        focusAtStart($("#reference_no")[0]);
+                    });
+
+                }
+            });
+
+            $select.off("change");
+
+        });
+    </script>
+
+    <script>
+        const sale = @json($sale ?? null);
+
+
+
+        console.log("SALE DATA", sale);
+        console.log("CUSTOMER", sale?.customer);
+        console.log("ITEMS", sale?.items);
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+
+            if (!window.IS_EDIT_MODE) return;
+
+            const sale = @json($sale ?? null);
+            const stores = @json($stores);
+
+            const store = stores.find(
+                s => Number(s.id) === Number(sale.store_id)
+            );
+
+            if (store) {
+                $("#store_selector").val(store.id);
+                $("#store_selector_input").val(store.name);
+            }
+
+            window.EDIT_SALE_DATA = {
+                subtotal: sale.subtotal,
+                cgst: sale.cgst,
+                sgst: sale.sgst
+            };
+
+            if (!sale) return;
+
+            // HEADER FIELDS
+            $("#invoice_no").val(sale.invoice_no);
+            $("#reference_no").val(sale.reference_no);
+            $("#sale_date").val(sale.sale_date);
+
+            if (sale.customer) {
+
+                $("#customer_name")
+                    .val(sale.customer.name)
+                    .attr("data-ledger-id", sale.customer_id);
+
+                $("#customer_whatsapp").val(
+                    sale.customer.mobile_no || ""
+                );
+
+                $("#customer_balance").text(
+                    sale.customer.balance || "0.00"
+                );
+
+            } else {
+
+                console.warn(
+                    "Customer not found:",
+                    sale.customer_id
+                );
+
+                $("#customer_name").val("");
+                $("#customer_whatsapp").val("");
+                $("#customer_balance").text("0.00");
+            }
+
+            $("#customer_whatsapp").val(sale.customer.mobile_no);
+            $("#customer_balance").text(sale.customer.balance ?? "0.00");
+
+            $("#cash_discount").val(sale.cash_discount);
+            $("#apply_gst").prop("checked", sale.apply_gst == 1);
+            $("#apply_gst").trigger("change");
+
+            console.log("Apply GST:", sale.apply_gst);
+
+            // ITEMS
+            let rows = "";
+            sale.items.forEach(item => {
+                rows += `
+<tr class="item-row">
+    <td>
+        <input class="table-input item_name keynav"
+            value="${(item.part_number ? item.part_number + ' ' : '') + item.part_name}"
+            data-id="${item.part_id ?? ''}"
+            data-name="${item.part_name ?? ''}"
+            data-part-no="${item.part_number ?? ''}"
+            data-hs-code="${item.hs_code ?? ''}"
+            data-gst="${item.gst_percent ?? ''}"
+            data-col="0">
+    </td>
+    <td><input class="table-input qty keynav" type="text" value="${item.qty}" data-col="1"></td>
+    <td><input class="table-input rate keynav" type="text" value="${item.rate}" data-col="2"></td>
+    <td><input class="table-input type keynav" type="text" value="${item.type ?? ''}" readonly data-col="3"></td>
+    <td><input class="table-input disc keynav" type="text" value="${item.discount_percent ?? 0}" data-col="4"></td>
+    <td><input class="table-input amount keynav" readonly value="${item.line_total}" data-col="5"></td>
+    <td><button class="del-row" style="border:none;background:red;color:white;padding:2px 6px;cursor:pointer">X</button></td>
+</tr>`;
+            });
+            $("#itemsBody").html(rows);
+            calculateTotals();
+        });
+    </script>
+
+    <script>
+        document.addEventListener('blur', function(e) {
+            if (e.target.classList.contains('rate')) {
+                const raw = e.target.value.trim();
+                if (raw === '') return; // ← leave blank if empty
+                let num = parseFloat(raw);
+                e.target.value = isNaN(num) ? '' : num.toFixed(2);
+            }
+        }, true);
+    </script>
+
+    {{-- close ledger --}}
+    <script>
+        // CLOSE LEDGER BOX WHEN CLICKING OUTSIDE
+        $(document).on("click", function(e) {
+            if (!$(e.target).closest("#ledgerSearchBox, .ledger_input, .edit-ledger-btn").length) {
+                $("#ledgerSearchBox").hide();
+            }
+        });
+
+        // CLOSE LEDGER BOX ON BLUR (IF NOT HOVERING)
+        $(document).on("blur", ".ledger_input", function() {
+            setTimeout(() => {
+                if (!$("#ledgerSearchBox").is(":hover")) {
+                    $("#ledgerSearchBox").hide();
+                }
+            }, 150);
+        });
+
+        if ($("#ledgerSearchBox").is(":visible")) {
+            $("#ledgerSearchBox").hide();
+            return;
+        }
+    </script>
+
+    <script>
+        // ================================
+        // CTRL + ENTER → EDIT SELECTED
+        // ================================
+        $(document).on("keydown", function(e) {
+
+            if (!(e.ctrlKey || e.metaKey) || e.key !== "Enter") return;
+
+            const active = document.activeElement;
+            if (!active) return;
+
+            /* ==========================
+               1️⃣ EDIT PART (GRID)
+            ========================== */
+            if ($(active).hasClass("item_name")) {
+
+                const partId = $(active).data("id");
+                if (!partId) return;
+
+                e.preventDefault();
+                e.stopImmediatePropagation();
+
+                // 🔥 Save row context
+                const tr = $(active).closest(".item-row")[0];
+                partReturnContext.input = tr.querySelector(".item_name");
+                partReturnContext.row = tr;
+
+                $("#partSearchBox").hide();
+                openPartEdit(partId);
+                return;
+            }
+
+            /* ==========================
+               2️⃣ EDIT LEDGER (CUSTOMER)
+            ========================== */
+            if (
+                active.id === "customer_name" ||
+                active.classList.contains("ledger_input")
+            ) {
+
+                const ledgerId = $("#customer_name").attr("data-ledger-id");
+
+                if (!ledgerId) return;
+
+                e.preventDefault();
+                e.stopImmediatePropagation();
+
+                $("#ledgerSearchBox").hide();
+                openLedgerEdit(ledgerId);
+                return;
+            }
+
+        });
+
+        // print
+        function printPreviewA4() {
+            const frame = document.getElementById('invoicePreviewFrame');
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
+        }
+
+        function printPreviewThermal() {
+            const frame = document.getElementById('invoicePreviewFrame');
+            // extract sale id from current src
+            const src = frame.src;
+            const id = src.match(/\/sales\/(\d+)/)?.[1];
+            if (!id) return;
+
+            frame.src = '/invoice/' + id + '/thermal';
+
+            frame.onload = function() {
+                frame.contentWindow.focus();
+                frame.contentWindow.print();
+                frame.onload = null;
+
+                frame.contentWindow.onafterprint = function() {
+                    frame.src = '/sales/' + id;
+                };
+            };
+        }
+    </script>
+
+</body>
+
+</html>
